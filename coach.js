@@ -202,6 +202,7 @@ function renderAthleteDetail() {
   byId("coach-empty-state").classList.add("hidden");
   byId("coach-athlete-detail").classList.remove("hidden");
   byId("athlete-detail-title").textContent = `${athlete.firstName} ${athlete.lastName}`;
+  byId("athlete-avatar").textContent = [...String(athlete.firstName || "").trim()][0] || "—";
   byId("athlete-phone").textContent = athlete.phone || "";
   const lastUpdated = byId("athlete-last-updated");
   lastUpdated.textContent = `${t("lastUpdated")}: ${formatCoachUpdateDate(athlete.coachUpdatedAt)}`;

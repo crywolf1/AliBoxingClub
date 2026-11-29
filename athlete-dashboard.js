@@ -7,6 +7,20 @@ const translations = {
     phone: "موبایل",
     kg: "کیلوگرم",
     cm: "سانتی‌متر",
+    bmi: "وضعیت وزن",
+    bmiUnderweight: "کم‌وزن",
+    bmiNormal: "وزن طبیعی",
+    bmiOverweight: "اضافه‌وزن",
+    bmiObesity1: "چاقی درجه یک",
+    bmiObesity2: "چاقی درجه دو",
+    bmiAdviceLow: "برای رسیدن به محدوده سالم، افزایش وزن تدریجی را در نظر بگیر.",
+    bmiAdviceHigh: "برای رسیدن به محدوده سالم، کاهش وزن تدریجی را در نظر بگیر.",
+    bmiAdviceNormal: "وزنت در محدوده طبیعی قرار دارد.",
+    bmiUnavailable: "برای محاسبه، وزن و قد را کامل کن.",
+    measurementsSaved: "قد و وزن با موفقیت به‌روزرسانی شد.",
+    measurementsFailed: "ذخیره قد و وزن انجام نشد. دوباره تلاش کن.",
+    measurementsCooldown: "ویرایش دوباره {field} از {date} ممکن است.",
+    measurementsCooldownGeneric: "، هر ۷۲ ساعت فقط یک‌بار می‌توانید قد و وزن خود را تغییر دهید",
     noValue: "ثبت نشده",
     noScore: "—",
     pending: "در انتظار ارزیابی مربی",
@@ -36,6 +50,7 @@ const translations = {
     starterStats: "امتیاز شروع ۵۰؛ در انتظار ارزیابی مربی",
     coachStats: "ارزیابی مربی",
     mixedStats: "امتیازهای مربی همراه با تخمین اولیه",
+    statsPending: "مربی پس از ارزیابی، آمار بوکس شما را ثبت می‌کند.",
   },
   en: {
     loadFailed: "Could not load your dashboard. Try again or return to the club.",
@@ -45,6 +60,20 @@ const translations = {
     phone: "Phone",
     kg: "kg",
     cm: "cm",
+    bmi: "Weight status",
+    bmiUnderweight: "Underweight",
+    bmiNormal: "Normal weight",
+    bmiOverweight: "Overweight",
+    bmiObesity1: "Class 1 obesity",
+    bmiObesity2: "Class 2 obesity",
+    bmiAdviceLow: "Consider gradual weight gain to reach a healthy range.",
+    bmiAdviceHigh: "Consider gradual weight loss to reach a healthy range.",
+    bmiAdviceNormal: "Your weight is in the normal range.",
+    bmiUnavailable: "Enter your weight and height to calculate BMI.",
+    measurementsSaved: "Height and weight updated successfully.",
+    measurementsFailed: "Could not save your measurements. Please try again.",
+    measurementsCooldown: "You can edit {field} again after {date}.",
+    measurementsCooldownGeneric: "To prevent abuse, height and weight can be changed once every 72 hours.",
     noValue: "Not recorded",
     noScore: "—",
     pending: "Pending coach assessment",
@@ -74,6 +103,7 @@ const translations = {
     starterStats: "Starting score: 50 · Awaiting coach assessment",
     coachStats: "Coach-assessed stats",
     mixedStats: "Coach ratings with starter estimates",
+    statsPending: "Your coach will add your boxing stats after your assessment.",
   },
 };
 
@@ -128,26 +158,55 @@ function renderPerformance(athlete, latest, previous, trainingProgress) {
   const hasCoachScores = Object.values(coachScores).some((score) => score !== null);
   const hasEstimatedScores = scoreKeys.some((key) => coachScores[key] === null);
   document.getElementById("stats-caption").textContent = hasCoachScores
-    ? (hasEstimatedScores ? text("mixedStats") : text("coachStats"))
-    : (trainingProgress ? text("estimatedStats") : text("starterStats"));
+    ? (hasEstimatedScores ? text("pending") : text("coachStats"))
+    : text("pending");
+  const pendingNote = document.getElementById("stats-pending");
+  pendingNote.textContent = text("statsPending");
+  pendingNote.classList.toggle("hidden", hasCoachScores && !hasEstimatedScores);
   grid.innerHTML = scoreKeys.map((key) => {
     const coachValue = coachScores[key];
-    const value = coachValue ?? scoreValue(trainingProgress?.stats?.[key]) ?? 50;
+    if (coachValue === null) {
+      return `<article class="performance-card performance-card-pending" aria-label="${escapeHTML(text(key))}: ${escapeHTML(text("pending"))}">
+        <div class="performance-card-top"><span>${escapeHTML(text(key))}</span><i class="stats-skeleton-value" aria-hidden="true"></i></div>
+        <div class="performance-meter stats-skeleton-meter" aria-hidden="true"></div>
+        <i class="stats-skeleton-copy" aria-hidden="true"></i>
+      </article>`;
+    }
+    const value = coachValue;
     const prior = coachValue === null ? null : scoreValue(previous?.[key]);
     const delta = coachValue !== null && prior !== null ? coachValue - prior : null;
     const source = coachValue !== null
       ? delta === null
         ? `<span class="score-change">${escapeHTML(text("firstAssessment"))}</span>`
         : `<span class="score-change ${delta > 0 ? "positive" : delta < 0 ? "negative" : ""}">${delta > 0 ? "+" : ""}${delta} ${escapeHTML(text("points"))} ${escapeHTML(text("improvement"))}</span>`
-      : trainingProgress
-        ? `<span class="score-change estimated-label">${escapeHTML(text("estimatedStats"))}</span>`
-        : `<span class="score-change estimated-label">${escapeHTML(text("starterStats"))}</span>`;
+      : `<span class="score-change estimated-label">${escapeHTML(text("pending"))}</span>`;
     return `<article class="performance-card ${scoreRatingClass(value)}">
       <div class="performance-card-top"><span>${escapeHTML(text(key))}</span><strong>${value}<small>/100</small></strong></div>
       <div class="performance-meter${coachValue === null ? " is-estimated" : ""}" role="progressbar" aria-label="${escapeHTML(text(key))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><span style="width:${value}%"></span></div>
       ${source}
     </article>`;
   }).join("");
+}
+
+function renderBmi(athlete) {
+  const weight = Number(athlete.weight);
+  const height = Number(athlete.height) / 100;
+  const valid = Number.isFinite(weight) && weight > 0 && Number.isFinite(height) && height > 0;
+  if (!valid) {
+    document.getElementById("bmi-value").textContent = "—";
+    document.getElementById("bmi-category").textContent = text("bmi");
+    document.getElementById("bmi-advice").textContent = text("bmiUnavailable");
+    return;
+  }
+  const bmi = weight / (height * height);
+  const category = bmi < 18.5 ? "bmiUnderweight"
+    : bmi < 25 ? "bmiNormal"
+      : bmi < 30 ? "bmiOverweight"
+        : bmi < 35 ? "bmiObesity1" : "bmiObesity2";
+  document.getElementById("bmi-value").textContent = bmi.toFixed(1);
+  document.getElementById("bmi-category").textContent = text(category);
+  document.getElementById("bmi-advice").textContent = category === "bmiUnderweight"
+    ? text("bmiAdviceLow") : category === "bmiNormal" ? text("bmiAdviceNormal") : text("bmiAdviceHigh");
 }
 
 function renderSubscription(subscription) {
@@ -219,15 +278,29 @@ function renderDashboard({ athlete, assessments, trainingProgress, subscriptions
   const latestSubscription = subscriptions?.[0] || null;
   const fullName = `${athlete.firstName || ""} ${athlete.lastName || ""}`.trim();
   document.getElementById("athlete-name").textContent = fullName || text("memberSince");
-  document.getElementById("athlete-initials").textContent = [...fullName].slice(0, 2).join("") || "R";
+  const avatar = document.getElementById("athlete-initials");
+  avatar.textContent = [...fullName.trim()][0] || "R";
+  avatar.setAttribute("aria-label", fullName || text("memberSince"));
   document.getElementById("athlete-since").textContent = text("memberSince");
-  document.getElementById("athlete-phone").textContent = athlete.phone || text("noValue");
   document.getElementById("athlete-weight").textContent = athlete.weight ? `${athlete.weight} ${text("kg")}` : text("noValue");
   document.getElementById("athlete-height").textContent = athlete.height ? `${athlete.height} ${text("cm")}` : text("noValue");
-  document.getElementById("last-assessment-date").textContent = formatDate(latest?.createdAt);
+  document.getElementById("measurement-weight").value = athlete.weight ?? "";
+  document.getElementById("measurement-height").value = athlete.height ?? "";
+  document.getElementById("measurement-feedback").textContent = "";
+  ["weight", "height"].forEach((field) => {
+    const changedAt = athlete[`${field}UpdatedAt`];
+    const nextUpdate = changedAt ? new Date(new Date(changedAt).getTime() + 72 * 60 * 60 * 1000) : null;
+    const locked = nextUpdate && nextUpdate > new Date();
+    const button = document.querySelector(`[data-edit-measurement="${field}"]`);
+    button.disabled = Boolean(locked);
+    button.title = locked ? text("measurementsCooldown")
+      .replace("{field}", text(field === "weight" ? "kg" : "cm"))
+      .replace("{date}", nextUpdate.toLocaleString(language === "fa" ? "fa-IR" : "en-US")) : "";
+  });
+  renderBmi(athlete);
   document.getElementById("welcome-message").textContent = language === "fa"
-    ? `${fullName}، مسیر پیشرفتت را با آمار و راهنمای مربی دنبال کن.`
-    : `${fullName}, follow your progress with stats and coaching guidance.`;
+    ? "آمار بوکس و راهنمای تمرین، همه در یک نگاه."
+    : "Your boxing stats and coaching guidance, at a glance.";
   renderPerformance(athlete, latest, previous, trainingProgress);
   renderSubscription(latestSubscription);
   renderGuidance(athlete, latest);
@@ -235,9 +308,99 @@ function renderDashboard({ athlete, assessments, trainingProgress, subscriptions
   document.getElementById("dashboard-content").classList.remove("hidden");
 }
 
+document.querySelectorAll("[data-edit-measurement]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const field = button.dataset.editMeasurement;
+    document.getElementById(`measurement-${field}`).classList.remove("hidden");
+    document.getElementById(`${field}-actions`).classList.remove("hidden");
+    button.classList.add("hidden");
+    document.getElementById("measurement-feedback").textContent = "";
+    document.getElementById(`measurement-${field}`).focus();
+  });
+});
+
+document.querySelectorAll("[data-cancel-measurements]").forEach((button) => {
+  button.addEventListener("click", () => {
+    ["weight", "height"].forEach((field) => {
+      document.getElementById(`measurement-${field}`).value = field === "weight"
+        ? document.getElementById("athlete-weight").textContent.replace(/[^\d.]/g, "")
+        : document.getElementById("athlete-height").textContent.replace(/[^\d.]/g, "");
+      document.getElementById(`measurement-${field}`).classList.add("hidden");
+      document.getElementById(`${field}-actions`).classList.add("hidden");
+      document.querySelector(`[data-edit-measurement="${field}"]`).classList.remove("hidden");
+    });
+    document.getElementById("measurement-feedback").textContent = "";
+  });
+});
+
+document.querySelectorAll("[data-save-measurements]").forEach((button) => {
+  button.addEventListener("click", async () => {
+  const saveButtons = [...document.querySelectorAll("[data-save-measurements]")];
+  const feedback = document.getElementById("measurement-feedback");
+  saveButtons.forEach((item) => { item.disabled = true; });
+  feedback.textContent = "";
+  try {
+    const athlete = localStorage.getItem("ring.profile");
+    if (!athlete) throw new Error(text("measurementsFailed"));
+    const response = await fetch(`/api/athletes/${encodeURIComponent(athlete)}/measurements`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({
+        weight: Number(document.getElementById("measurement-weight").value),
+        height: Number(document.getElementById("measurement-height").value),
+      }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      if (result.code === "MEASUREMENTS_COOLDOWN") {
+        throw new Error(text("measurementsCooldownGeneric"));
+      }
+      if (result.code === "MEASUREMENT_COOLDOWN" && result.availableAt) {
+        const date = new Date(result.availableAt).toLocaleString(language === "fa" ? "fa-IR" : "en-US");
+        throw new Error(text("measurementsCooldown")
+          .replace("{field}", text(result.field === "weight" ? "kg" : "cm"))
+          .replace("{date}", date));
+      }
+      throw new Error(result.error || text("measurementsFailed"));
+    }
+    document.getElementById("athlete-weight").textContent = `${result.athlete.weight} ${text("kg")}`;
+    document.getElementById("athlete-height").textContent = `${result.athlete.height} ${text("cm")}`;
+    document.getElementById("measurement-weight").value = result.athlete.weight;
+    document.getElementById("measurement-height").value = result.athlete.height;
+    renderBmi(result.athlete);
+    feedback.textContent = text("measurementsSaved");
+    feedback.classList.remove("is-error");
+    ["weight", "height"].forEach((field) => {
+      const changedAt = result.athlete[`${field}UpdatedAt`];
+      const nextDate = changedAt ? new Date(new Date(changedAt).getTime() + 72 * 60 * 60 * 1000) : null;
+      const editButton = document.querySelector(`[data-edit-measurement="${field}"]`);
+      const isLocked = nextDate && nextDate > new Date();
+      editButton.disabled = Boolean(isLocked);
+      editButton.title = isLocked ? text("measurementsCooldown")
+        .replace("{field}", text(field === "weight" ? "kg" : "cm"))
+        .replace("{date}", nextDate.toLocaleString(language === "fa" ? "fa-IR" : "en-US")) : "";
+    });
+    feedback.textContent = text("measurementsSaved");
+    ["weight", "height"].forEach((field) => {
+      document.getElementById(`measurement-${field}`).classList.add("hidden");
+      document.getElementById(`${field}-actions`).classList.add("hidden");
+      document.querySelector(`[data-edit-measurement="${field}"]`).classList.remove("hidden");
+    });
+  } catch (error) {
+    feedback.textContent = error.message || text("measurementsFailed");
+    feedback.classList.add("is-error");
+  } finally {
+    saveButtons.forEach((item) => { item.disabled = false; });
+  }
+  });
+});
+
 window.setInterval(() => {
   renderSubscription(currentSubscription);
 }, 60 * 1000);
+
 
 function applyLanguage() {
   document.documentElement.lang = language;

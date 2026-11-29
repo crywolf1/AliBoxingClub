@@ -14,6 +14,7 @@ const { MongoClient } = require("mongodb");
 
 const scrypt = promisify(scryptCallback);
 const port = Number(process.env.PORT || 3000);
+const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
 const mongoUri = process.env.MONGODB_URI;
 const databaseName = process.env.MONGODB_DATABASE || "ring_boxing";
 const sessionCookie = "ring_session";
@@ -25,6 +26,7 @@ const sessionLifetimeMs = 30 * 24 * 60 * 60 * 1000;
 const challengeLifetimeMs = 15 * 60 * 1000;
 const challengeLockMs = 60 * 1000;
 const challengeFailureLimit = 5;
+const measurementChangeCooldownMs = 72 * 60 * 60 * 1000;
 const subscriptionDurationMs = 30 * 24 * 60 * 60 * 1000;
 const clubTimeZone = "Asia/Tehran";
 const clubDateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -41,6 +43,8 @@ const publicFiles = new Map([
   ["/booking", ["booking.html", "text/html; charset=utf-8"]],
   ["/booking.html", ["booking.html", "text/html; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
+  ["/assets/icons.png", ["assets/icons.png", "image/png"]],
+  ["/assets/hero.png", ["assets/hero.png", "image/png"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/athlete-dashboard.js", ["athlete-dashboard.js", "text/javascript; charset=utf-8"]],
   ["/booking.js", ["booking.js", "text/javascript; charset=utf-8"]],
@@ -205,12 +209,71 @@ async function issuePhoneChallenge(db, phone, purpose) {
   return code;
 }
 
+async function sendSmsIrVerification(mobile, code) {
+  const apiKey = process.env.SMS_IR_API_KEY;
+  const templateId = Number(process.env.SMS_IR_TEMPLATE_ID);
+  if (!apiKey || !Number.isInteger(templateId) || templateId <= 0) {
+    throw Object.assign(new Error("Phone verification SMS is not configured."), { status: 503 });
+  }
+
+  let response;
+  try {
+    response = await fetch("https://api.sms.ir/v1/send/verify", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/plain",
+        "x-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        mobile,
+        templateId,
+        parameters: [{ name: process.env.SMS_IR_CODE_PARAMETER || "Code", value: code }],
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw Object.assign(new Error("The SMS provider could not be reached. Please try again later."), { status: 502 });
+  }
+
+  const responseText = await response.text();
+  let result;
+  try {
+    result = JSON.parse(responseText);
+  } catch {
+    result = null;
+  }
+  if (!response.ok || Number(result?.status) !== 1) {
+    const providerMessage = typeof result?.message === "string"
+      ? result.message.trim().replace(/[\u0000-\u001f\u007f]/g, " ").replace(/(?:\+?98|0)?9\d{9}/g, "[mobile]").slice(0, 160)
+      : "";
+    const reason = providerMessage || `SMS.ir rejected the request (HTTP ${response.status}).`;
+    console.error("SMS.ir verification request rejected", {
+      httpStatus: response.status,
+      providerStatus: result?.status ?? null,
+      reason,
+    });
+    throw Object.assign(new Error(`SMS delivery failed: ${reason}`), {
+      status: 502,
+      code: "SMS_PROVIDER_REJECTED",
+    });
+  }
+}
+
+function smsIrMobile(phone) {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0098")) return `0${digits.slice(4)}`;
+  if (digits.startsWith("98") && digits.length === 12) return `0${digits.slice(2)}`;
+  return digits;
+}
+
 async function verifyPhoneChallenge(db, phone, purpose, code) {
   const challenges = db.collection("auth_challenges");
   const now = new Date();
   const challenge = await challenges.findOne({
     phone,
     purpose,
+    deliveryFailed: { $ne: true },
     expiresAt: { $gt: now },
   });
   if (!challenge) return null;
@@ -590,10 +653,6 @@ async function handleApi(request, response, db) {
   }
 
   if (request.method === "POST" && pathname === "/api/auth/registration-code") {
-    if (process.env.NODE_ENV === "production") {
-      sendJson(response, 503, { error: "Phone verification SMS is not configured. Contact the site administrator." });
-      return;
-    }
     const body = await readJson(request);
     const phone = normalizePhone(body.phone);
     if (!phone) {
@@ -608,9 +667,17 @@ async function handleApi(request, response, db) {
       return;
     }
     const code = await issuePhoneChallenge(db, phone, "registration");
+    try {
+      await sendSmsIrVerification(smsIrMobile(phone), code);
+    } catch (error) {
+      await db.collection("auth_challenges").updateOne(
+        { phone, purpose: "registration", codeHash: hashValue(code) },
+        { $set: { deliveryFailed: true } },
+      );
+      throw error;
+    }
     sendJson(response, 202, {
       sent: true,
-      demoCode: process.env.NODE_ENV === "production" ? undefined : code,
     });
     return;
   }
@@ -646,6 +713,7 @@ async function handleApi(request, response, db) {
     const verifiedChallenge = await db.collection("auth_challenges").findOne({
       phone,
       purpose: "registration",
+      deliveryFailed: { $ne: true },
       verifiedAt: { $exists: true },
       expiresAt: { $gt: new Date() },
     });
@@ -848,6 +916,59 @@ async function handleApi(request, response, db) {
   }
 
   const dashboardMatch = pathname.match(/^\/api\/athletes\/([^/]+)\/dashboard$/);
+  const measurementsMatch = pathname.match(/^\/api\/athletes\/([^/]+)\/measurements$/);
+  if (request.method === "PUT" && measurementsMatch) {
+    const id = decodeURIComponent(measurementsMatch[1]);
+    const authenticated = await getSessionAthlete(request, db);
+    if (!authenticated) {
+      sendJson(response, 401, { error: "Please sign in to update your measurements." });
+      return;
+    }
+    if (authenticated.athlete._id !== id) {
+      sendJson(response, 403, { error: "You can only update your own measurements." });
+      return;
+    }
+    const body = await readJson(request);
+    if (!body || typeof body.weight !== "number" || !Number.isFinite(body.weight)
+      || body.weight < 20 || body.weight > 350
+      || typeof body.height !== "number" || !Number.isFinite(body.height)
+      || body.height < 80 || body.height > 250) {
+      sendJson(response, 422, { error: "Enter a weight from 20 to 350 kg and a height from 80 to 250 cm." });
+      return;
+    }
+    const current = authenticated.athlete;
+    const now = new Date();
+    const changes = {};
+    for (const field of ["weight", "height"]) {
+      if (body[field] === current[field]) continue;
+      const changedAt = current[`${field}UpdatedAt`] ? new Date(current[`${field}UpdatedAt`]) : null;
+      const availableAt = changedAt ? new Date(changedAt.getTime() + measurementChangeCooldownMs) : null;
+      if (availableAt && availableAt > now) {
+        sendJson(response, 429, {
+          code: "MEASUREMENT_COOLDOWN",
+          field,
+          availableAt,
+          error: `You can update your ${field} again after the 72-hour cooldown.`,
+        });
+        return;
+      }
+      changes[field] = body[field];
+      changes[`${field}UpdatedAt`] = now;
+    }
+    if (Object.keys(changes).length) {
+      changes.updatedAt = now;
+      await athletes.updateOne({ _id: id }, { $set: changes });
+    }
+    sendJson(response, 200, {
+      athlete: cleanAthlete(await athletes.findOne({ _id: id })),
+      measurementsNextUpdateAt: {
+        weight: current.weightUpdatedAt ? new Date(new Date(current.weightUpdatedAt).getTime() + measurementChangeCooldownMs) : null,
+        height: current.heightUpdatedAt ? new Date(new Date(current.heightUpdatedAt).getTime() + measurementChangeCooldownMs) : null,
+      },
+    });
+    return;
+  }
+
   if (request.method === "GET" && dashboardMatch) {
     const id = decodeURIComponent(dashboardMatch[1]);
     const authenticated = await getSessionAthlete(request, db);
@@ -1226,7 +1347,7 @@ async function start() {
     serveStatic(request, response);
   });
 
-  server.listen(port, "127.0.0.1", () => {
+  server.listen(port, host, () => {
     console.log(`Ali Boxing Club is running at http://127.0.0.1:${port}`);
     console.log(`MongoDB database: ${databaseName}`);
   });

@@ -21,8 +21,8 @@ const translations = {
     invalidResetCode: "کد بازیابی نادرست یا منقضی شده است.",
     slowDown: "لطفاً کمی صبر کن و دوباره تلاش کن.",
     verified: "شماره تأیید شد. حالا اطلاعات پروفایلت را کامل کن.",
-    invalidCode: "کد واردشده درست نیست. کد چاپ‌شده در ترمینال اجرای سرور را بررسی کن.",
-    codeSent: "کد آزمایشی روی همین صفحه نمایش داده شده است.",
+    invalidCode: "کد واردشده درست یا معتبر نیست. پیامک را بررسی کن و دوباره تلاش کن.",
+    codeSent: "کد تأیید به تلفن همراه شما ارسال شد.",
     recoveryRequested: "اگر این شماره پروفایل داشته باشد، کد بازیابی در ترمینال اجرای سرور چاپ شده است.",
     profileSaved: "پروفایلت ذخیره شد. امتیاز و پیام مربی بعد از ارزیابی در همین بخش قابل مشاهده خواهد بود.",
     classFull: "ظرفیت این کلاس تکمیل شده است.",
@@ -97,8 +97,8 @@ const translations = {
     invalidResetCode: "The verification code is invalid or expired.",
     slowDown: "Please wait a moment before trying again.",
     verified: "Phone verified. Now complete your profile.",
-    invalidCode: "That code is incorrect. Check the terminal running the server.",
-    codeSent: "The demo code is shown on this screen.",
+    invalidCode: "That code is incorrect or expired. Check your SMS and try again.",
+    codeSent: "A verification code was sent to your phone.",
     recoveryRequested: "If an account exists for this number, its reset code was printed in the server terminal.",
     profileSaved: "Your profile is saved. Your coach's scores and message will appear here after an assessment.",
     classFull: "This class is full.",
@@ -659,14 +659,13 @@ document.getElementById("phone-form").addEventListener("submit", async (event) =
   phoneInput.value = phone;
   pendingPhone = phone;
   try {
-    const result = await apiRequest("/api/auth/registration-code", {
+    await apiRequest("/api/auth/registration-code", {
       method: "POST",
       body: JSON.stringify({ phone }),
     });
     setProfileStep("verify");
-    showDemoCode("registration-demo-code", result.demoCode);
     document.getElementById("code-input").focus();
-    if (!result.demoCode) showToast(t("codeSent"));
+    showToast(t("codeSent"));
   } catch (error) {
     if (error.status === 409 && error.code === "ATHLETE_PHONE_EXISTS") {
       document.getElementById("login-phone").value = phone;

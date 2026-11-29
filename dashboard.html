@@ -82,16 +82,16 @@
             >
           </p>
           <h1>
-            <span data-fa="داشبورد" data-en="Your">داشبورد</span>
-            <em data-fa="ورزشکار" data-en="fight profile">ورزشکار</em>
+            <span data-fa="داشبورد" data-en="Athlete">داشبورد</span>
+            <em data-fa="ورزشکار" data-en="dashboard">ورزشکار</em>
           </h1>
           <p
             class="dashboard-lead"
             id="welcome-message"
-            data-fa="آمار و راهنمای تمرینت، یک‌جا و همیشه در دسترس."
-            data-en="Your training stats and coaching guidance, together in one place."
+            data-fa="آمار بوکس و راهنمای تمرین، همه در یک نگاه."
+            data-en="Your boxing stats and coaching guidance, at a glance."
           >
-            آمار و راهنمای تمرینت، یک‌جا و همیشه در دسترس.
+            آمار بوکس و راهنمای تمرین، همه در یک نگاه.
           </p>
         </div>
         <div
@@ -115,31 +115,48 @@
       <div class="dashboard-content hidden" id="dashboard-content">
         <section
           class="dashboard-profile-strip"
-          aria-label="Athlete profile summary"
+          aria-label="Athlete measurements"
         >
-          <div>
-            <span data-fa="موبایل" data-en="PHONE">موبایل</span
-            ><strong id="athlete-phone">—</strong>
-          </div>
           <div>
             <span data-fa="وزن ثبت‌شده" data-en="RECORDED WEIGHT"
               >وزن ثبت‌شده</span
             ><strong id="athlete-weight">—</strong>
+            <input class="measurement-inline-input hidden" id="measurement-weight" type="number" min="20" max="350" step="0.1" aria-label="وزن جدید به کیلوگرم">
+            <button class="measurement-edit" type="button" data-edit-measurement="weight" data-fa="ویرایش" data-en="Edit">ویرایش</button>
+            <div class="measurement-inline-actions hidden" id="weight-actions">
+              <button type="button" data-save-measurements data-fa="ذخیره" data-en="Save">ذخیره</button>
+              <button type="button" data-cancel-measurements data-fa="لغو" data-en="Cancel">لغو</button>
+            </div>
           </div>
           <div>
             <span data-fa="قد ثبت‌شده" data-en="RECORDED HEIGHT"
               >قد ثبت‌شده</span
             ><strong id="athlete-height">—</strong>
+            <input class="measurement-inline-input hidden" id="measurement-height" type="number" min="80" max="250" step="0.1" aria-label="قد جدید به سانتی‌متر">
+            <button class="measurement-edit" type="button" data-edit-measurement="height" data-fa="ویرایش" data-en="Edit">ویرایش</button>
+            <div class="measurement-inline-actions hidden" id="height-actions">
+              <button type="button" data-save-measurements data-fa="ذخیره" data-en="Save">ذخیره</button>
+              <button type="button" data-cancel-measurements data-fa="لغو" data-en="Cancel">لغو</button>
+            </div>
           </div>
-          <div>
-            <span data-fa="آخرین ارزیابی" data-en="LAST ASSESSMENT"
-              >آخرین ارزیابی</span
-            ><strong id="last-assessment-date">—</strong>
-          </div>
+          <p class="measurement-feedback" id="measurement-feedback" role="status" aria-live="polite"></p>
         </section>
 
         <div class="dashboard-layout">
           <div class="dashboard-main-column">
+            <section class="dashboard-panel bmi-panel" aria-labelledby="bmi-title">
+              <div class="bmi-heading">
+                <p class="eyebrow" data-fa="تناسب اندام" data-en="FITNESS">تناسب اندام</p>
+                <h2 id="bmi-title" data-fa="وضعیت وزن" data-en="Weight status">وضعیت وزن</h2>
+              </div>
+              <div class="bmi-score">
+                <strong id="bmi-value">—</strong>
+              </div>
+              <div class="bmi-result-copy">
+                <strong id="bmi-category">—</strong>
+                <p class="bmi-advice" id="bmi-advice"></p>
+              </div>
+            </section>
             <section class="dashboard-panel" aria-labelledby="stats-title">
               <div class="dashboard-panel-heading">
                 <div>
@@ -167,6 +184,7 @@
                 >
               </div>
               <div class="performance-grid" id="performance-grid"></div>
+              <p class="stats-pending hidden" id="stats-pending" role="status" data-fa="مربی پس از ارزیابی، آمار بوکس شما را ثبت می‌کند." data-en="Your coach will add your boxing stats after your assessment.">مربی پس از ارزیابی، آمار بوکس شما را ثبت می‌کند.</p>
             </section>
 
             <section class="dashboard-panel" aria-labelledby="coach-plan-title">
@@ -277,6 +295,7 @@
         </div>
       </div>
     </main>
+
     <footer class="site-footer section-wrap">
       <a class="brand" href="/" aria-label="Ali Boxing Club"
         ><span class="brand-mark" aria-hidden="true">A</span

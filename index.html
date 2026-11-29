@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <title>باشگاه بوکس علی | Ali Boxing Club</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=20261129-ticker3" />
     <script src="app.js" defer></script>
   </head>
   <body>
@@ -83,10 +83,10 @@
             >
           </p>
           <h1
-            data-fa="قدرتت را<br><em>به رینگ بیاور.</em>"
-            data-en="Bring your<br><em>strength to the ring.</em>"
+            data-fa="هر راند،<br><em>یک قدم جلوتر.</em>"
+            data-en="Every round,<br><em>one step forward.</em>"
           >
-            قدرتت را<br /><em>به رینگ بیاور.</em>
+            هر راند،<br /><em>یک قدم جلوتر.</em>
           </h1>
           <div class="hero-caption">
             <span
@@ -119,19 +119,10 @@
               ><span aria-hidden="true">←</span>
             </button>
           </div>
-          <div class="hero-proof">
-            <div class="avatar-stack" aria-hidden="true">
-              <span>م</span><span>آ</span><span>ر</span><span>+</span>
-            </div>
-            <p>
-              <strong data-fa="جامعه‌ای رو به رشد" data-en="A growing community"
-                >جامعه‌ای رو به رشد</strong
-              ><br /><span
-                data-fa="از تمرین اول تا راند آخر"
-                data-en="From first session to final round"
-                >از تمرین اول تا راند آخر</span
-              >
-            </p>
+          <div class="hero-proof" aria-label="ویژگی‌های باشگاه">
+            <div class="hero-proof-item"><span>01</span><strong data-fa="تمرین تخصصی" data-en="Focused training">تمرین تخصصی</strong></div>
+            <div class="hero-proof-item"><span>02</span><strong data-fa="مربی همراه" data-en="Coach support">مربی همراه</strong></div>
+            <div class="hero-proof-item"><span>03</span><strong data-fa="پیشرفت واقعی" data-en="Real progress">پیشرفت واقعی</strong></div>
           </div>
         </div>
         <div class="hero-visual">
@@ -158,16 +149,22 @@
 
       <section class="ticker" aria-label="باشگاه بوکس علی">
         <div class="ticker-track" aria-hidden="true">
-          <span>DISCIPLINE</span><b>✳</b
-          ><span data-fa="تمرین هوشمند" data-en="SMART TRAINING"
-            >تمرین هوشمند</span
-          ><b>✳</b><span>NO SHORTCUTS</span><b>✳</b
-          ><span data-fa="قدرت در حرکت" data-en="POWER IN MOTION"
-            >قدرت در حرکت</span
-          ><b>✳</b><span>DISCIPLINE</span><b>✳</b
-          ><span data-fa="تمرین هوشمند" data-en="SMART TRAINING"
-            >تمرین هوشمند</span
-          ><b>✳</b><span>NO SHORTCUTS</span><b>✳</b>
+          <div class="ticker-group">
+            <span>DISCIPLINE</span><b>✳</b>
+            <span data-fa="تمرین هوشمند" data-en="SMART TRAINING">تمرین هوشمند</span><b>✳</b>
+            <span>NO SHORTCUTS</span><b>✳</b>
+            <span data-fa="قدرت در حرکت" data-en="POWER IN MOTION">قدرت در حرکت</span><b>✳</b>
+            <span data-fa="هر راند، یک قدم جلوتر" data-en="ROUND BY ROUND">هر راند، یک قدم جلوتر</span><b>✳</b>
+            <span data-fa="تمرکز تا زنگ آخر" data-en="FOCUS TO THE FINAL BELL">تمرکز تا زنگ آخر</span><b>✳</b>
+          </div>
+          <div class="ticker-group">
+            <span>DISCIPLINE</span><b>✳</b>
+            <span data-fa="تمرین هوشمند" data-en="SMART TRAINING">تمرین هوشمند</span><b>✳</b>
+            <span>NO SHORTCUTS</span><b>✳</b>
+            <span data-fa="قدرت در حرکت" data-en="POWER IN MOTION">قدرت در حرکت</span><b>✳</b>
+            <span data-fa="هر راند، یک قدم جلوتر" data-en="ROUND BY ROUND">هر راند، یک قدم جلوتر</span><b>✳</b>
+            <span data-fa="تمرکز تا زنگ آخر" data-en="FOCUS TO THE FINAL BELL">تمرکز تا زنگ آخر</span><b>✳</b>
+          </div>
         </div>
       </section>
 
@@ -533,23 +530,10 @@
         </h2>
         <p
           class="dialog-help"
-          data-fa="کد تا ۱۵ دقیقه معتبر است. در نسخه محلی، کد آزمایشی بالای کادر نمایش داده می‌شود."
-          data-en="Your code is valid for 15 minutes. In local development, the demo code appears above this field."
+          data-fa="کد ارسال‌شده تا ۱۵ دقیقه معتبر است. کد را در کادر زیر وارد کن."
+          data-en="Your code is valid for 15 minutes. Enter the code sent to your phone below."
         >
-          کد تا ۱۵ دقیقه معتبر است. در نسخه محلی، کد آزمایشی بالای کادر نمایش
-          داده می‌شود.
-        </p>
-        <p
-          class="demo-code-notice hidden"
-          id="registration-demo-code"
-          role="status"
-        >
-          <span
-            data-fa="کد آزمایشی (فقط محیط محلی):"
-            data-en="Demo code (local development only):"
-            >کد آزمایشی (فقط محیط محلی):</span
-          >
-          <strong></strong>
+          کد ارسال‌شده تا ۱۵ دقیقه معتبر است. کد را در کادر زیر وارد کن.
         </p>
         <form id="verify-form">
           <label

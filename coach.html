@@ -38,9 +38,9 @@
     <section class="coach-workspace hidden" id="coach-workspace">
       <div class="coach-title-row">
         <div>
-          <p class="eyebrow" data-fa="پنل اختصاصی مربی" data-en="PRIVATE COACH DASHBOARD">پنل اختصاصی مربی</p>
-          <h1><span data-fa="سلام، علی" data-en="Welcome, Ali">سلام، علی</span></h1>
-          <p class="coach-muted" data-fa="ورزشکار را با نام یا شماره تلفن پیدا کنید." data-en="Find an athlete by name or phone number.">ورزشکار را با نام یا شماره تلفن پیدا کنید.</p>
+          <p class="eyebrow" data-fa="پنل مربی" data-en="COACH DASHBOARD">پنل مربی</p>
+          <h1><span data-fa="سلام، مربی" data-en="Welcome, Coach">سلام، مربی</span></h1>
+          <p class="coach-muted" data-fa="ورزشکاران را بر اساس نام یا شماره تلفن جستجو کنید." data-en="Search athletes by name or phone number.">ورزشکاران را بر اساس نام یا شماره تلفن جستجو کنید.</p>
         </div>
         <a class="button button-outline button-small" href="/" data-fa="بازگشت به سایت" data-en="Back to website">بازگشت به سایت</a>
       </div>
@@ -71,12 +71,15 @@
           </div>
           <div id="coach-athlete-detail" class="hidden">
             <div class="coach-panel-heading coach-athlete-heading">
-              <div>
+              <div class="coach-athlete-profile">
+                <span class="coach-profile-avatar" id="athlete-avatar" aria-hidden="true">—</span>
+                <div class="coach-athlete-profile-copy">
                 <p class="eyebrow" data-fa="پرونده ورزشکار" data-en="ATHLETE PROFILE">پرونده ورزشکار</p>
                 <h2 id="athlete-detail-title"></h2>
-                <p class="coach-muted" id="athlete-phone"></p>
-                <p class="coach-last-updated hidden" id="athlete-last-updated"></p>
+                <p class="coach-athlete-phone" id="athlete-phone" dir="ltr"></p>
+                </div>
               </div>
+              <p class="coach-last-updated hidden" id="athlete-last-updated"></p>
             </div>
             <div class="coach-subscriptions" id="athlete-subscriptions"></div>
             <form id="coach-assessment-form" class="coach-assessment-form">
