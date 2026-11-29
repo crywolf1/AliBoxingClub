@@ -14,7 +14,7 @@ const { MongoClient } = require("mongodb");
 
 const scrypt = promisify(scryptCallback);
 const port = Number(process.env.PORT || 3000);
-const host = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+const host = process.env.NODE_ENV === "production" ? "0.0.0.0" : (process.env.HOST || "127.0.0.1");
 const mongoUri = process.env.MONGODB_URI;
 const databaseName = process.env.MONGODB_DATABASE || "ring_boxing";
 const sessionCookie = "ring_session";
@@ -1348,7 +1348,7 @@ async function start() {
   });
 
   server.listen(port, host, () => {
-    console.log(`Ali Boxing Club is running at http://127.0.0.1:${port}`);
+    console.log(`Ali Boxing Club is listening on ${host}:${port}`);
     console.log(`MongoDB database: ${databaseName}`);
   });
 
