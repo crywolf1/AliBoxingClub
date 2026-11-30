@@ -323,39 +323,23 @@ async function ensureCoachAccount(db) {
   if (!phone) {
     throw new Error("COACH_PHONE is invalid. Set it to Ali's phone number in .env.");
   }
-  if (!password || password.length < 12 || password.length > 128) {
-    throw new Error("COACH_PASSWORD must contain 12 to 128 characters. Set it in .env to enable Ali's coach account.");
-  }
-
   const accounts = db.collection("coach_accounts");
   await accounts.createIndex({ phoneNormalized: 1 }, { unique: true });
   const existing = await accounts.findOne({ _id: "ali" });
-  const passwordMatches = existing
-    ? await verifyPassword(password, existing.passwordSalt, existing.passwordHash)
-    : false;
-  const phoneMatches = existing?.phoneNormalized === phone;
-  const credentials = passwordMatches
-    ? { passwordHash: existing.passwordHash, passwordSalt: existing.passwordSalt }
-    : await hashPassword(password);
-
-  await accounts.updateOne(
-    { _id: "ali" },
-    {
-      $set: {
-        name: "Ali",
-        role: "coach",
-        phone,
-        phoneNormalized: phone,
-        ...credentials,
-        updatedAt: new Date(),
-      },
-      $setOnInsert: { createdAt: new Date() },
-    },
-    { upsert: true },
-  );
-
-  if (existing && (!passwordMatches || !phoneMatches)) {
-    await db.collection("coach_sessions").deleteMany({});
+  if (!existing) {
+    if (!password || password.length < 12 || password.length > 128) {
+      throw new Error("COACH_PASSWORD must contain 12 to 128 characters to create the initial coach account.");
+    }
+    await accounts.insertOne({
+      _id: "ali",
+      name: "Ali",
+      role: "coach",
+      phone,
+      phoneNormalized: phone,
+      ...(await hashPassword(password)),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
   }
 }
 
@@ -459,10 +443,6 @@ async function handleApi(request, response, db) {
       sendJson(response, 422, { error: "Invalid sign-in request." });
       return;
     }
-    if (!process.env.COACH_PASSWORD || process.env.COACH_PASSWORD.length < 12) {
-      sendJson(response, 503, { error: "Sign-in is temporarily unavailable." });
-      return;
-    }
     const now = Date.now();
     for (const [address, failures] of coachLoginFailures) {
       if (failures.expiresAt <= now) coachLoginFailures.delete(address);
@@ -478,8 +458,7 @@ async function handleApi(request, response, db) {
       return;
     }
     const phone = normalizePhone(body.phone);
-    const expectedPhone = normalizePhone(process.env.COACH_PHONE || "09386211388");
-    if (!phone || phone !== expectedPhone || typeof body.password !== "string" || body.password.length > 128) {
+    if (!phone || typeof body.password !== "string" || body.password.length > 128) {
       failures.count += 1;
       sendJson(response, 401, { error: "The phone number or password is incorrect." });
       return;
@@ -503,13 +482,59 @@ async function handleApi(request, response, db) {
       expiresAt: new Date(Date.now() + sessionLifetimeMs),
     });
     setCoachSessionCookie(response, token);
-    sendJson(response, 200, { coach: { name: "Ali" } });
+    sendJson(response, 200, { coach: { name: "Ali", phone: coachAccount.phone } });
     return;
   }
 
   if (request.method === "GET" && pathname === "/api/coach/session") {
     const coach = await getCoachSession(request, db);
-    sendJson(response, 200, { coach: coach ? { name: "Ali" } : null });
+    const account = coach ? await db.collection("coach_accounts").findOne({ _id: "ali" }, { projection: { phone: 1 } }) : null;
+    sendJson(response, 200, { coach: account ? { name: "Ali", phone: account.phone } : null });
+    return;
+  }
+
+  if (request.method === "POST" && pathname === "/api/coach/credentials") {
+    const session = await getCoachSession(request, db);
+    if (!session) {
+      sendJson(response, 401, { error: "Sign in again before changing coach credentials." });
+      return;
+    }
+    const body = await readJson(request);
+    const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
+    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+    const phone = normalizePhone(body.phone);
+    if (!phone) {
+      sendJson(response, 422, { error: "Enter a valid coach phone number." });
+      return;
+    }
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      sendJson(response, 422, { error: "The new password must contain 12 to 128 characters." });
+      return;
+    }
+    const accounts = db.collection("coach_accounts");
+    const account = await accounts.findOne({ _id: "ali", role: "coach" });
+    if (!account || !await verifyPassword(currentPassword, account.passwordSalt, account.passwordHash)) {
+      sendJson(response, 401, { error: "The current password is incorrect." });
+      return;
+    }
+    const credentials = await hashPassword(newPassword);
+    try {
+      await accounts.updateOne({ _id: "ali" }, { $set: {
+        phone,
+        phoneNormalized: phone,
+        ...credentials,
+        updatedAt: new Date(),
+      } });
+    } catch (error) {
+      if (error?.code === 11000) {
+        sendJson(response, 409, { error: "That phone number is already assigned to another coach account." });
+        return;
+      }
+      throw error;
+    }
+    await db.collection("coach_sessions").deleteMany({});
+    clearCoachSessionCookie(response);
+    sendJson(response, 200, { updated: true, phone });
     return;
   }
 

@@ -22,6 +22,11 @@ const coachText = {
     completeScores: "برای ثبت امتیاز، هر شش عدد را وارد کنید.",
     emptyUpdate: "برای ذخیره، امتیاز یا پیام وارد کنید.",
     logoutError: "خروج ناموفق بود.",
+    currentPassword: "رمز فعلی درست نیست.",
+    phoneInvalid: "شماره موبایل معتبر وارد کنید.",
+    passwordMismatch: "تکرار رمز جدید با رمز واردشده یکسان نیست.",
+    credentialsSaved: "اطلاعات ورود تغییر کرد. با شماره و رمز جدید دوباره وارد شوید.",
+    credentialsError: "تغییر اطلاعات ورود ناموفق بود.",
   },
   en: {
     loginError: "Sign in failed.",
@@ -46,6 +51,11 @@ const coachText = {
     completeScores: "Enter all six scores to save an assessment.",
     emptyUpdate: "Enter scores or a message before saving.",
     logoutError: "Sign out failed.",
+    currentPassword: "The current password is incorrect.",
+    phoneInvalid: "Enter a valid phone number.",
+    passwordMismatch: "The new passwords do not match.",
+    credentialsSaved: "Sign-in details changed. Sign in again with your new phone and password.",
+    credentialsError: "Could not change sign-in details.",
   },
 };
 
@@ -100,10 +110,12 @@ async function coachRequest(url, options = {}) {
   return payload;
 }
 
-function showCoachWorkspace() {
+function showCoachWorkspace(coach = {}) {
   byId("coach-login-panel").classList.add("hidden");
   byId("coach-workspace").classList.remove("hidden");
   byId("coach-logout").classList.remove("hidden");
+  byId("coach-settings-toggle").classList.remove("hidden");
+  byId("coach-new-phone").value = coach.phone || "";
 }
 
 function setLanguage(language) {
@@ -260,6 +272,7 @@ async function loadAthletes() {
       byId("coach-workspace").classList.add("hidden");
       byId("coach-login-panel").classList.remove("hidden");
       byId("coach-logout").classList.add("hidden");
+      byId("coach-settings-toggle").classList.add("hidden");
     }
     byId("athlete-list-feedback").textContent = error.message || t("loadError");
   }
@@ -281,7 +294,7 @@ byId("coach-login-form").addEventListener("submit", async (event) => {
   feedback.textContent = "";
   button.disabled = true;
   try {
-    await coachRequest("/api/coach/login", {
+    const { coach } = await coachRequest("/api/coach/login", {
       method: "POST",
       body: JSON.stringify({
         phone: byId("coach-phone").value,
@@ -289,7 +302,7 @@ byId("coach-login-form").addEventListener("submit", async (event) => {
       }),
     });
     formElement.reset();
-    showCoachWorkspace();
+    showCoachWorkspace(coach);
     await loadAthletes();
   } catch (error) {
     feedback.textContent = error.message || t("loginError");
@@ -306,8 +319,61 @@ byId("coach-logout").addEventListener("click", async () => {
     byId("coach-workspace").classList.add("hidden");
     byId("coach-login-panel").classList.remove("hidden");
     byId("coach-logout").classList.add("hidden");
+    byId("coach-settings-toggle").classList.add("hidden");
+    byId("coach-credentials-panel").classList.add("hidden");
   } catch (error) {
     window.alert(error.message || t("logoutError"));
+  }
+});
+
+byId("coach-settings-toggle").addEventListener("click", () => {
+  const panel = byId("coach-credentials-panel");
+  panel.classList.toggle("hidden");
+  if (!panel.classList.contains("hidden")) byId("coach-current-password").focus();
+});
+
+byId("coach-credentials-cancel").addEventListener("click", () => {
+  byId("coach-credentials-form").reset();
+  byId("coach-credentials-feedback").textContent = "";
+  byId("coach-credentials-panel").classList.add("hidden");
+});
+
+byId("coach-credentials-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const feedback = byId("coach-credentials-feedback");
+  const button = byId("coach-credentials-save");
+  feedback.textContent = "";
+  feedback.classList.remove("is-error", "is-visible");
+  if (form.elements.newPassword.value !== form.elements.confirmPassword.value) {
+    feedback.textContent = t("passwordMismatch");
+    feedback.classList.add("is-error", "is-visible");
+    return;
+  }
+  button.disabled = true;
+  try {
+    const result = await coachRequest("/api/coach/credentials", {
+      method: "POST",
+      body: JSON.stringify({
+        currentPassword: form.elements.currentPassword.value,
+        phone: form.elements.phone.value,
+        newPassword: form.elements.newPassword.value,
+      }),
+    });
+    form.reset();
+    byId("coach-credentials-panel").classList.add("hidden");
+    byId("coach-workspace").classList.add("hidden");
+    byId("coach-logout").classList.add("hidden");
+    byId("coach-settings-toggle").classList.add("hidden");
+    byId("coach-login-panel").classList.remove("hidden");
+    byId("coach-phone").value = result.phone;
+    byId("coach-password").value = "";
+    byId("coach-login-feedback").textContent = t("credentialsSaved");
+  } catch (error) {
+    feedback.textContent = error.message || t("credentialsError");
+    feedback.classList.add("is-error", "is-visible");
+  } finally {
+    button.disabled = false;
   }
 });
 
@@ -375,7 +441,7 @@ setLanguage("fa");
 coachRequest("/api/coach/session")
   .then(async ({ coach }) => {
     if (coach) {
-      showCoachWorkspace();
+      showCoachWorkspace(coach);
       await loadAthletes();
     }
   })

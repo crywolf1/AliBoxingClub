@@ -547,6 +547,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
 .coach-title-row .coach-muted { margin-bottom: 0; }
 .coach-grid { display: grid; grid-template-columns: minmax(270px, .7fr) minmax(0, 1.65fr); align-items: start; gap: 18px; }
 .coach-panel { min-width: 0; padding: 21px; border: 1px solid var(--line); background: rgba(32,39,35,.92); }
+.coach-credentials-panel { max-width: 620px; }
+.coach-credentials-panel .coach-panel-heading { align-items: flex-start; }
+.coach-credentials-panel .coach-panel-heading h2 { margin-bottom: 5px; }
+.coach-credentials-panel .coach-panel-heading .coach-muted { max-width: 480px; margin: 0; line-height: 1.8; }
+.coach-credentials-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.coach-credentials-actions button { min-width: 130px; }
 .coach-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .coach-panel-heading h2 { margin: 0; font-size: 20px; }
 .coach-count { display: grid; min-width: 31px; min-height: 31px; place-items: center; border: 1px solid var(--line); color: var(--accent); font-size: 12px; }
@@ -604,6 +610,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
   .coach-header { min-height: 65px; padding-inline: 18px; }
   .coach-main { width: calc(100% - 28px); padding-block: 32px 55px; }
   .coach-login-panel, .coach-panel { padding: 18px; }
+  .coach-credentials-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .coach-credentials-actions button { min-width: 0; padding-inline: 10px; }
   .coach-title-row { align-items: flex-start; }
   .coach-title-row > .button { flex-shrink: 0; }
   .coach-title-row .coach-muted { font-size: 11px; }

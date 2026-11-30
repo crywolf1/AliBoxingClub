@@ -16,6 +16,7 @@
     </a>
     <div class="header-actions">
       <button class="language-switch" id="coach-language" type="button" aria-label="Switch language">EN</button>
+      <button class="button button-outline button-small hidden" id="coach-settings-toggle" type="button" data-fa="تغییر رمز و شماره" data-en="Change login details">تغییر رمز و شماره</button>
       <button class="button button-outline button-small hidden" id="coach-logout" type="button" data-fa="خروج" data-en="Sign out">خروج</button>
     </div>
   </header>
@@ -27,7 +28,7 @@
       <p class="coach-muted" data-fa="با شماره مربی و رمز عبور وارد شوید." data-en="Sign in with the coach phone number and password.">با شماره مربی و رمز عبور وارد شوید.</p>
       <form id="coach-login-form" class="coach-login-form">
         <label for="coach-phone" data-fa="شماره مربی" data-en="Coach phone number">شماره مربی</label>
-        <input id="coach-phone" name="phone" type="tel" inputmode="tel" autocomplete="username" value="09386211388" dir="ltr" maxlength="20" required>
+        <input id="coach-phone" name="phone" type="tel" inputmode="tel" autocomplete="username" dir="ltr" maxlength="20" required>
         <label for="coach-password" data-fa="رمز عبور" data-en="Password">رمز عبور</label>
         <input id="coach-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
         <p class="coach-feedback" id="coach-login-feedback" role="alert" aria-live="polite"></p>
@@ -36,6 +37,29 @@
     </section>
 
     <section class="coach-workspace hidden" id="coach-workspace">
+      <section class="coach-panel coach-credentials-panel hidden" id="coach-credentials-panel" aria-labelledby="coach-credentials-title">
+        <div class="coach-panel-heading">
+          <div>
+            <h2 id="coach-credentials-title" data-fa="تغییر اطلاعات ورود" data-en="Change sign-in details">تغییر اطلاعات ورود</h2>
+            <p class="coach-muted" data-fa="برای امنیت، رمز فعلی را وارد کنید. پس از ذخیره باید با اطلاعات جدید دوباره وارد شوید." data-en="For security, enter your current password. You will need to sign in again after saving.">برای امنیت، رمز فعلی را وارد کنید. پس از ذخیره باید با اطلاعات جدید دوباره وارد شوید.</p>
+          </div>
+        </div>
+        <form id="coach-credentials-form" class="coach-login-form">
+          <label for="coach-current-password" data-fa="رمز فعلی" data-en="Current password">رمز فعلی</label>
+          <input id="coach-current-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required>
+          <label for="coach-new-phone" data-fa="شماره موبایل جدید مربی" data-en="New coach phone number">شماره موبایل جدید مربی</label>
+          <input id="coach-new-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" required>
+          <label for="coach-new-password" data-fa="رمز جدید (حداقل ۱۲ نویسه)" data-en="New password (at least 12 characters)">رمز جدید (حداقل ۱۲ نویسه)</label>
+          <input id="coach-new-password" name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <label for="coach-confirm-password" data-fa="تکرار رمز جدید" data-en="Confirm new password">تکرار رمز جدید</label>
+          <input id="coach-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+          <p class="coach-feedback" id="coach-credentials-feedback" role="status" aria-live="polite"></p>
+          <div class="coach-credentials-actions">
+            <button class="button button-primary" id="coach-credentials-save" type="submit" data-fa="ذخیره اطلاعات جدید" data-en="Save new sign-in details">ذخیره اطلاعات جدید</button>
+            <button class="button button-outline" id="coach-credentials-cancel" type="button" data-fa="انصراف" data-en="Cancel">انصراف</button>
+          </div>
+        </form>
+      </section>
       <div class="coach-title-row">
         <div>
           <p class="eyebrow" data-fa="پنل مربی" data-en="COACH DASHBOARD">پنل مربی</p>
