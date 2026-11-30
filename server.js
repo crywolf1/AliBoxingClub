@@ -1271,7 +1271,10 @@ function serveStatic(request, response) {
       response.end("Unable to load the website.");
       return;
     }
-    response.writeHead(200, { "Content-Type": contentType, "Cache-Control": "no-cache" });
+    const cacheControl = url.pathname === "/assets/hero.png"
+      ? "public, max-age=31536000, immutable"
+      : "no-cache";
+    response.writeHead(200, { "Content-Type": contentType, "Cache-Control": cacheControl });
     response.end(request.method === "HEAD" ? undefined : content);
   });
 }
