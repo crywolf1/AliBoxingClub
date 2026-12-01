@@ -1528,3 +1528,112 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
 .athlete-page .performance-card.rating-99 .performance-meter span { background: #d34243; }
 .athlete-page .performance-card.rating-99 .performance-meter { background: #302322; }
 
+/* Main site authentication: fight-night black with restrained red and gold. */
+#profile-dialog.app-dialog {
+  position: fixed;
+  width: min(520px, calc(100% - 30px));
+  max-height: min(90vh, 820px);
+  border: 1px solid rgba(208, 57, 61, .38);
+  border-radius: 18px;
+  background: #101112;
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .78), 0 0 42px rgba(146, 29, 35, .14);
+  isolation: isolate;
+}
+#profile-dialog.app-dialog::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 205px;
+  background-image:
+    linear-gradient(180deg, rgba(12, 13, 14, .14) 0%, rgba(13, 14, 15, .48) 48%, #101112 100%),
+    linear-gradient(90deg, #101112 0%, rgba(16, 17, 18, .86) 36%, rgba(16, 17, 18, .2) 100%),
+    url("assets/dashboardmain.jpg");
+  background-position: center, center, 70% 30%;
+  background-size: cover;
+  content: "";
+  opacity: .72;
+  pointer-events: none;
+}
+#profile-dialog.app-dialog::backdrop { background: rgba(3, 4, 5, .82); backdrop-filter: blur(8px); }
+#profile-dialog .dialog-close {
+  top: 15px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 50%;
+  background: rgba(8, 9, 10, .6);
+  color: #f4f1ec;
+  transition: border-color .2s, background .2s, transform .2s;
+}
+#profile-dialog .dialog-close:hover { border-color: #e03b42; background: #8f1d25; transform: rotate(90deg); }
+#profile-dialog .dialog-content { position: relative; z-index: 1; padding: 132px 42px 36px; }
+#profile-dialog .dialog-eyebrow { gap: 9px; margin-bottom: 8px; color: #e5bd70; font-size: 10px; letter-spacing: 1.35px; }
+#profile-dialog .dialog-eyebrow::before { width: 20px; height: 2px; border-radius: 2px; background: #d6323a; content: ""; }
+#profile-dialog .dialog-content h2 { margin-bottom: 8px; color: #f6f3ef; font-size: clamp(24px, 5vw, 30px); font-weight: 800; line-height: 1.45; }
+#profile-dialog .dialog-help { max-width: 390px; margin-bottom: 23px; color: #a8a6a3; font-size: 12px; line-height: 1.9; }
+#profile-dialog .form-label { margin: 2px 0 -4px; color: #d8c28f; font-size: 11px; font-weight: 600; }
+#profile-dialog input {
+  min-height: 51px;
+  padding: 11px 14px;
+  border: 1px solid #343536;
+  border-radius: 10px;
+  background: rgba(8, 9, 10, .82);
+  color: #f4f1ec;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+#profile-dialog input:hover { border-color: #555052; }
+#profile-dialog input:focus { border-color: #d53a40; outline: none; background: #111213; box-shadow: 0 0 0 3px rgba(213, 58, 64, .16); }
+#profile-dialog input::placeholder { color: #747474; }
+#profile-dialog #phone-form,
+#profile-dialog #verify-form,
+#profile-dialog #login-form,
+#profile-dialog #forgot-form { display: grid; gap: 11px; }
+#profile-dialog #phone-form input,
+#profile-dialog #verify-form input,
+#profile-dialog #login-form input,
+#profile-dialog #forgot-form input { margin: 0 0 5px; }
+#profile-dialog #verify-form input { direction: ltr; text-align: center; font-family: "DM Sans", sans-serif; font-size: 21px; font-weight: 700; letter-spacing: .42em; }
+#profile-dialog .button-primary {
+  min-height: 53px;
+  border: 1px solid rgba(255, 115, 116, .23);
+  border-radius: 10px;
+  background: linear-gradient(110deg, #9d2029, #d9363d 58%, #b82630);
+  box-shadow: 0 9px 26px rgba(177, 34, 42, .22), inset 0 1px 0 rgba(255, 255, 255, .12);
+  color: #fff8f2;
+  font-size: 13px;
+  letter-spacing: .01em;
+  transition: filter .2s, box-shadow .2s, transform .2s;
+}
+#profile-dialog .button-primary:hover { background: linear-gradient(110deg, #b52831, #ed454b 58%, #c8323b); box-shadow: 0 12px 30px rgba(197, 38, 47, .32); }
+#profile-dialog .button-primary span[aria-hidden="true"] { color: #f4d68c; font-size: 18px; }
+#profile-dialog .security-note { margin: 13px 0 0; color: #777878; font-size: 10px; line-height: 1.8; }
+#profile-dialog .back-button {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  margin: 11px 0 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .025);
+  color: #c5c1bc;
+  font-size: 11px;
+  text-decoration: none;
+  transition: color .2s, border-color .2s, background .2s;
+}
+#profile-dialog .back-button:hover { border-color: rgba(221, 59, 65, .5); background: rgba(181, 34, 43, .09); color: #f2d28c; }
+#profile-dialog #profile-step-login #show-forgot { border-color: transparent; background: transparent; color: #d6bc80; }
+#profile-dialog #profile-step-login #show-register { border-color: rgba(221, 59, 65, .3); background: rgba(158, 30, 39, .1); color: #f0d5d1; }
+#profile-dialog #profile-step-login #show-forgot:hover,
+#profile-dialog #profile-step-login #show-register:hover { border-color: #d63a41; background: rgba(190, 35, 44, .16); }
+#profile-dialog #auth-feedback { position: relative; z-index: 2; margin: 20px 42px 0; border: 1px solid rgba(209, 61, 67, .35); border-radius: 9px; background: rgba(95, 23, 29, .34); color: #ffd2cb; }
+
+@media (max-width: 520px) {
+  #profile-dialog.app-dialog { width: calc(100% - 22px); max-height: 92vh; border-radius: 15px; }
+  #profile-dialog.app-dialog::before { height: 175px; background-position: center, center, 68% 28%; }
+  #profile-dialog .dialog-content { padding: 116px 23px 27px; }
+  #profile-dialog .dialog-content h2 { font-size: 24px; }
+  #profile-dialog > #auth-feedback { margin: 17px 23px 0; }
+}
+
