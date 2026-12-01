@@ -45,6 +45,8 @@ const publicFiles = new Map([
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
   ["/assets/icons.png", ["assets/icons.png", "image/png"]],
   ["/assets/hero.png", ["assets/hero.png", "image/png"]],
+  ["/assets/adminbg.jpg", ["assets/adminbg.jpg", "image/jpeg"]],
+  ["/assets/dashboardmain.jpg", ["assets/dashboardmain.jpg", "image/jpeg"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/athlete-dashboard.js", ["athlete-dashboard.js", "text/javascript; charset=utf-8"]],
   ["/booking.js", ["booking.js", "text/javascript; charset=utf-8"]],
@@ -144,12 +146,13 @@ function clearSessionCookie(response) {
 
 function setCoachSessionCookie(response, token) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  response.setHeader("Set-Cookie", `${coachSessionCookie}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.floor(sessionLifetimeMs / 1000)}${secure}`);
+  const expiresAt = new Date(Date.now() + sessionLifetimeMs).toUTCString();
+  response.setHeader("Set-Cookie", `${coachSessionCookie}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.floor(sessionLifetimeMs / 1000)}; Expires=${expiresAt}${secure}`);
 }
 
 function clearCoachSessionCookie(response) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  response.setHeader("Set-Cookie", `${coachSessionCookie}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure}`);
+  response.setHeader("Set-Cookie", `${coachSessionCookie}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`);
 }
 
 async function getCoachSession(request, db) {
@@ -326,21 +329,30 @@ async function ensureCoachAccount(db) {
   const accounts = db.collection("coach_accounts");
   await accounts.createIndex({ phoneNormalized: 1 }, { unique: true });
   const existing = await accounts.findOne({ _id: "ali" });
-  if (!existing) {
-    if (!password || password.length < 12 || password.length > 128) {
-      throw new Error("COACH_PASSWORD must contain 12 to 128 characters to create the initial coach account.");
+  if (existing) {
+    if (existing.phoneNormalized !== phone) {
+      await accounts.updateOne({ _id: "ali" }, { $set: {
+        phone,
+        phoneNormalized: phone,
+        updatedAt: new Date(),
+      } });
     }
-    await accounts.insertOne({
-      _id: "ali",
-      name: "Ali",
-      role: "coach",
-      phone,
-      phoneNormalized: phone,
-      ...(await hashPassword(password)),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
+    return;
   }
+  if (!password || password.length < 12 || password.length > 128) {
+    throw new Error("COACH_PASSWORD must contain 12 to 128 characters to create the initial coach account.");
+  }
+  const credentials = await hashPassword(password);
+  await accounts.insertOne({
+    _id: "ali",
+    name: "Ali",
+    role: "coach",
+    phone,
+    phoneNormalized: phone,
+    ...credentials,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
 }
 
 function getTrainingProgress(subscription, now = new Date()) {
@@ -493,22 +505,21 @@ async function handleApi(request, response, db) {
     return;
   }
 
-  if (request.method === "POST" && pathname === "/api/coach/credentials") {
-    const session = await getCoachSession(request, db);
-    if (!session) {
-      sendJson(response, 401, { error: "Sign in again before changing coach credentials." });
+  if (request.method === "POST" && pathname === "/api/coach/password") {
+    if (!await getCoachSession(request, db)) {
+      sendJson(response, 401, { error: "Sign in again before changing your password." });
       return;
     }
     const body = await readJson(request);
     const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : "";
     const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
-    const phone = normalizePhone(body.phone);
-    if (!phone) {
-      sendJson(response, 422, { error: "Enter a valid coach phone number." });
-      return;
-    }
+    const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
     if (newPassword.length < 12 || newPassword.length > 128) {
       sendJson(response, 422, { error: "The new password must contain 12 to 128 characters." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      sendJson(response, 422, { error: "The new passwords do not match." });
       return;
     }
     const accounts = db.collection("coach_accounts");
@@ -518,23 +529,10 @@ async function handleApi(request, response, db) {
       return;
     }
     const credentials = await hashPassword(newPassword);
-    try {
-      await accounts.updateOne({ _id: "ali" }, { $set: {
-        phone,
-        phoneNormalized: phone,
-        ...credentials,
-        updatedAt: new Date(),
-      } });
-    } catch (error) {
-      if (error?.code === 11000) {
-        sendJson(response, 409, { error: "That phone number is already assigned to another coach account." });
-        return;
-      }
-      throw error;
-    }
+    await accounts.updateOne({ _id: "ali" }, { $set: { ...credentials, updatedAt: new Date() } });
     await db.collection("coach_sessions").deleteMany({});
     clearCoachSessionCookie(response);
-    sendJson(response, 200, { updated: true, phone });
+    sendJson(response, 200, { updated: true, phone: account.phone });
     return;
   }
 
@@ -543,6 +541,64 @@ async function handleApi(request, response, db) {
     if (token) await db.collection("coach_sessions").deleteOne({ tokenHash: hashValue(token) });
     clearCoachSessionCookie(response);
     sendJson(response, 200, { loggedOut: true });
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/coach/revenue") {
+    if (!await getCoachSession(request, db)) {
+      sendJson(response, 401, { error: "Sign in as Ali to view revenue." });
+      return;
+    }
+    const monthKey = url.searchParams.get("month") || "";
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
+      sendJson(response, 400, { error: "Choose a valid revenue month." });
+      return;
+    }
+    const [year, month] = monthKey.split("-").map(Number);
+    const monthStart = new Date(Date.UTC(year, month - 1, 1));
+    const monthEnd = new Date(Date.UTC(year, month, 1));
+    const queryStart = new Date(monthStart.getTime() - 24 * 60 * 60 * 1000);
+    const queryEnd = new Date(monthEnd.getTime() + 24 * 60 * 60 * 1000);
+    const subscriptionList = await subscriptions.find({
+      createdAt: { $gte: queryStart, $lt: queryEnd },
+    }).project({ classId: 1, bookedAmount: 1, amount: 1, createdAt: 1, startedAt: 1 }).toArray();
+    const classIds = [...new Set(subscriptionList.map((item) => item.classId).filter(Boolean))];
+    const classList = classIds.length
+      ? await classes.find({ _id: { $in: classIds } }).project({ price: 1 }).toArray()
+      : [];
+    const classPrices = new Map(classList.map((item) => [item._id, Number(item.price) || 0]));
+    const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const dailyAmounts = Array(daysInMonth).fill(0);
+    const tehranDate = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+    let bookingCount = 0;
+    for (const subscription of subscriptionList) {
+      const createdAt = new Date(subscription.createdAt || subscription.startedAt);
+      if (!Number.isFinite(createdAt.getTime())) continue;
+      const parts = Object.fromEntries(tehranDate.formatToParts(createdAt)
+        .filter((part) => part.type !== "literal")
+        .map((part) => [part.type, part.value]));
+      if (parts.year !== String(year) || Number(parts.month) !== month) continue;
+      const dayIndex = Number(parts.day) - 1;
+      if (dayIndex < 0 || dayIndex >= daysInMonth) continue;
+      const amount = Number(subscription.bookedAmount ?? subscription.amount ?? classPrices.get(subscription.classId));
+      if (!Number.isFinite(amount) || amount < 0) continue;
+      dailyAmounts[dayIndex] += amount;
+      bookingCount += 1;
+    }
+    sendJson(response, 200, {
+      month: monthKey,
+      total: dailyAmounts.reduce((sum, amount) => sum + amount, 0),
+      dailyAmounts,
+      daysInMonth,
+      bookingCount,
+      estimated: true,
+      paymentsRecorded: false,
+    });
     return;
   }
 
@@ -1176,6 +1232,7 @@ async function handleApi(request, response, db) {
       classId: id,
       classNameFa: classItem.nameFa,
       classNameEn: classItem.nameEn,
+      bookedAmount: Number(classItem.price) || 0,
       days: classItem.days,
       time: classItem.time,
       startedAt,
@@ -1273,7 +1330,7 @@ function serveStatic(request, response) {
     }
     const cacheControl = url.pathname === "/assets/hero.png"
       ? "public, max-age=31536000, immutable"
-      : "no-cache";
+      : "no-store, no-cache, must-revalidate";
     response.writeHead(200, { "Content-Type": contentType, "Cache-Control": cacheControl });
     response.end(request.method === "HEAD" ? undefined : content);
   });

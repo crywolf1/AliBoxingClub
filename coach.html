@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171c19">
   <title>Ali's Coach Dashboard | Ali Boxing Club</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/coach.js" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=coach-20261201">
+  <script src="/coach.js?v=coach-20261201" defer></script>
 </head>
 <body class="coach-page">
   <header class="coach-header">
@@ -16,7 +16,7 @@
     </a>
     <div class="header-actions">
       <button class="language-switch" id="coach-language" type="button" aria-label="Switch language">EN</button>
-      <button class="button button-outline button-small hidden" id="coach-settings-toggle" type="button" data-fa="تغییر رمز و شماره" data-en="Change login details">تغییر رمز و شماره</button>
+      <button class="button button-outline button-small hidden" id="coach-password-toggle" type="button" data-fa="تغییر رمز عبور" data-en="Change password">تغییر رمز عبور</button>
       <button class="button button-outline button-small hidden" id="coach-logout" type="button" data-fa="خروج" data-en="Sign out">خروج</button>
     </div>
   </header>
@@ -37,55 +37,88 @@
     </section>
 
     <section class="coach-workspace hidden" id="coach-workspace">
-      <section class="coach-panel coach-credentials-panel hidden" id="coach-credentials-panel" aria-labelledby="coach-credentials-title">
+      <section class="coach-panel coach-password-panel hidden" id="coach-password-panel" aria-labelledby="coach-password-title">
         <div class="coach-panel-heading">
           <div>
-            <h2 id="coach-credentials-title" data-fa="تغییر اطلاعات ورود" data-en="Change sign-in details">تغییر اطلاعات ورود</h2>
-            <p class="coach-muted" data-fa="برای امنیت، رمز فعلی را وارد کنید. پس از ذخیره باید با اطلاعات جدید دوباره وارد شوید." data-en="For security, enter your current password. You will need to sign in again after saving.">برای امنیت، رمز فعلی را وارد کنید. پس از ذخیره باید با اطلاعات جدید دوباره وارد شوید.</p>
+            <h2 id="coach-password-title" data-fa="تغییر رمز عبور" data-en="Change password">تغییر رمز عبور</h2>
+            <p class="coach-muted" data-fa="شماره مربی ثابت است؛ فقط رمز عبور را می‌توانید تغییر دهید." data-en="The coach phone number is fixed. Only the password can be changed.">شماره مربی ثابت است؛ فقط رمز عبور را می‌توانید تغییر دهید.</p>
           </div>
         </div>
-        <form id="coach-credentials-form" class="coach-login-form">
+        <form id="coach-password-form" class="coach-login-form">
           <label for="coach-current-password" data-fa="رمز فعلی" data-en="Current password">رمز فعلی</label>
           <input id="coach-current-password" name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required>
-          <label for="coach-new-phone" data-fa="شماره موبایل جدید مربی" data-en="New coach phone number">شماره موبایل جدید مربی</label>
-          <input id="coach-new-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" maxlength="20" required>
           <label for="coach-new-password" data-fa="رمز جدید (حداقل ۱۲ نویسه)" data-en="New password (at least 12 characters)">رمز جدید (حداقل ۱۲ نویسه)</label>
           <input id="coach-new-password" name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
           <label for="coach-confirm-password" data-fa="تکرار رمز جدید" data-en="Confirm new password">تکرار رمز جدید</label>
           <input id="coach-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
-          <p class="coach-feedback" id="coach-credentials-feedback" role="status" aria-live="polite"></p>
-          <div class="coach-credentials-actions">
-            <button class="button button-primary" id="coach-credentials-save" type="submit" data-fa="ذخیره اطلاعات جدید" data-en="Save new sign-in details">ذخیره اطلاعات جدید</button>
-            <button class="button button-outline" id="coach-credentials-cancel" type="button" data-fa="انصراف" data-en="Cancel">انصراف</button>
+          <p class="coach-feedback" id="coach-password-feedback" role="status" aria-live="polite"></p>
+          <div class="coach-password-actions">
+            <button class="button button-primary" id="coach-password-save" type="submit" data-fa="ذخیره رمز جدید" data-en="Save new password">ذخیره رمز جدید</button>
+            <button class="button button-outline" id="coach-password-cancel" type="button" data-fa="انصراف" data-en="Cancel">انصراف</button>
           </div>
         </form>
       </section>
       <div class="coach-title-row">
-        <div>
-          <p class="eyebrow" data-fa="پنل مربی" data-en="COACH DASHBOARD">پنل مربی</p>
-          <h1><span data-fa="سلام، مربی" data-en="Welcome, Coach">سلام، مربی</span></h1>
-          <p class="coach-muted" data-fa="ورزشکاران را بر اساس نام یا شماره تلفن جستجو کنید." data-en="Search athletes by name or phone number.">ورزشکاران را بر اساس نام یا شماره تلفن جستجو کنید.</p>
+        <div class="coach-heading-copy">
+          <p class="eyebrow coach-heading-eyebrow" data-fa="مدیریت باشگاه" data-en="CLUB MANAGEMENT">مدیریت باشگاه</p>
+          <h1><span data-fa="داشبورد مربی" data-en="Coach Dashboard">داشبورد مربی</span></h1>
+          <p class="coach-muted" data-fa="نمایی یکپارچه از اعضا، وضعیت اشتراک‌ها و روند پیشرفت ورزشکاران باشگاه." data-en="A clear overview of club members, subscription status, and athlete progress.">نمایی یکپارچه از اعضا، وضعیت اشتراک‌ها و روند پیشرفت ورزشکاران باشگاه.</p>
         </div>
         <a class="button button-outline button-small" href="/" data-fa="بازگشت به سایت" data-en="Back to website">بازگشت به سایت</a>
       </div>
 
-      <div class="coach-grid">
-        <section class="coach-panel coach-athletes-panel" aria-labelledby="athletes-title">
+      <section class="coach-stats-grid" aria-label="آمار باشگاه" data-fa-label="آمار باشگاه" data-en-label="Club statistics">
+        <button class="coach-stat-card stat-total" type="button" data-coach-filter="all" aria-controls="coach-athlete-list" aria-pressed="false">
+          <span class="coach-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H5.4A3.4 3.4 0 0 0 2 18.4V20m7-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm13 9v-1.6a3.4 3.4 0 0 0-2.6-3.3M16 4.2a3.5 3.5 0 0 1 0 6.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="coach-stat-copy"><strong id="coach-stat-total">۰</strong><span data-fa="کل ورزشکاران" data-en="Total athletes">کل ورزشکاران</span></div>
+        </button>
+        <button class="coach-stat-card stat-active" type="button" data-coach-filter="active" aria-controls="coach-athlete-list" aria-pressed="false">
+          <span class="coach-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M16 20v-1.6a3.4 3.4 0 0 0-3.4-3.4H5.4A3.4 3 0 0 0 2 18.4V20m7-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm7.5 2.5 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="coach-stat-copy"><strong id="coach-stat-active">۰</strong><span data-fa="اعضای فعال" data-en="Active members">اعضای فعال</span></div>
+        </button>
+        <button class="coach-stat-card stat-expiring" type="button" data-coach-filter="expiring" aria-controls="coach-athlete-list" aria-pressed="false">
+          <span class="coach-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 8v4l2.5 1.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div class="coach-stat-copy"><strong id="coach-stat-expiring">۰</strong><span data-fa="اشتراک رو به پایان" data-en="Expiring soon">اشتراک رو به پایان</span><small data-fa="تا ۷ روز آینده" data-en="Within 7 days">تا ۷ روز آینده</small></div>
+        </button>
+        <div class="coach-stat-card stat-revenue">
+          <span class="coach-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 9h15M8 14h3m5 0h.01" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+          <div class="coach-stat-copy"><strong id="coach-stat-revenue">—</strong><span data-fa="درآمد" data-en="Revenue">درآمد</span><small data-fa="این ماه · تخمینی" data-en="This month · estimate">این ماه · تخمینی</small></div>
+        </div>
+      </section>
+
+
+      <div class="coach-grid" id="coach-grid">
+        <section class="coach-panel coach-athletes-panel" id="coach-athletes-panel" aria-labelledby="athletes-title">
           <div class="coach-panel-heading">
-            <h2 id="athletes-title" data-fa="ورزشکاران" data-en="Athletes">ورزشکاران</h2>
-            <span class="coach-count" id="athlete-count">۰</span>
+            <div class="coach-athlete-list-title">
+              <h2 id="athletes-title" data-fa="ورزشکاران" data-en="Athletes">ورزشکاران</h2>
+              <span class="coach-count" id="athlete-count">۰</span>
+            </div>
+            <button class="coach-panel-toggle" id="athlete-list-toggle" type="button" aria-expanded="true" aria-controls="coach-athletes-content">
+              <span id="athlete-list-toggle-label">بستن فهرست</span><span class="coach-panel-chevron" id="athlete-list-toggle-chevron" aria-hidden="true">⌃</span>
+            </button>
           </div>
-          <label class="coach-search-label" for="athlete-search" data-fa="جستجو" data-en="Search">جستجو</label>
-          <input id="athlete-search" type="search" autocomplete="off" placeholder="نام یا شماره تلفن" data-placeholder-fa="نام یا شماره تلفن" data-placeholder-en="Name or phone number">
-          <label class="coach-search-label coach-filter-label" for="athlete-filter" data-fa="وضعیت اشتراک" data-en="Subscription status">وضعیت اشتراک</label>
-          <select id="athlete-filter">
-            <option value="all" data-fa="همه ورزشکاران" data-en="All athletes">همه ورزشکاران</option>
-            <option value="active" data-fa="اشتراک فعال" data-en="Active subscription">اشتراک فعال</option>
-            <option value="expired" data-fa="اشتراک پایان‌یافته" data-en="Expired subscription">اشتراک پایان‌یافته</option>
-            <option value="none" data-fa="بدون اشتراک" data-en="No subscription">بدون اشتراک</option>
-          </select>
-          <p class="coach-feedback" id="athlete-list-feedback" role="status" aria-live="polite"></p>
-          <div class="coach-athlete-list" id="coach-athlete-list"></div>
+          <div id="coach-athletes-content">
+            <label class="coach-search-label" for="athlete-search" data-fa="جستجو" data-en="Search">جستجو</label>
+            <input id="athlete-search" type="search" autocomplete="off" placeholder="نام یا شماره تلفن" data-placeholder-fa="نام یا شماره تلفن" data-placeholder-en="Name or phone number">
+            <p class="coach-search-label coach-filter-label" data-fa="فیلتر ورزشکاران" data-en="Filter athletes">فیلتر ورزشکاران</p>
+            <select id="athlete-filter" class="hidden" aria-hidden="true" tabindex="-1">
+              <option value="all" data-fa="همه ورزشکاران" data-en="All athletes">همه ورزشکاران</option>
+              <option value="active" data-fa="اشتراک فعال" data-en="Active subscription">اشتراک فعال</option>
+              <option value="expired" data-fa="اشتراک پایان‌یافته" data-en="Expired subscription">اشتراک پایان‌یافته</option>
+              <option value="none" data-fa="بدون اشتراک" data-en="No subscription">بدون اشتراک</option>
+              <option value="expiring" data-fa="اشتراک رو به پایان" data-en="Expiring soon">اشتراک رو به پایان</option>
+              <option value="updated" data-fa="پرونده‌های به‌روزشده" data-en="Updated profiles">پرونده‌های به‌روزشده</option>
+            </select>
+            <div class="coach-filter-tabs" id="coach-filter-tabs" role="group" aria-label="فیلتر وضعیت ورزشکاران" data-fa-label="فیلتر وضعیت ورزشکاران" data-en-label="Filter athletes by status">
+              <button type="button" class="coach-filter-tab is-active" data-athlete-filter="all" aria-pressed="true"><span data-fa="همه" data-en="All">همه</span><strong id="coach-filter-count-all">۰</strong></button>
+              <button type="button" class="coach-filter-tab" data-athlete-filter="active" aria-pressed="false"><span data-fa="فعال" data-en="Active">فعال</span><strong id="coach-filter-count-active">۰</strong></button>
+              <button type="button" class="coach-filter-tab" data-athlete-filter="expired" aria-pressed="false"><span data-fa="پایان‌یافته" data-en="Expired">پایان‌یافته</span><strong id="coach-filter-count-expired">۰</strong></button>
+              <button type="button" class="coach-filter-tab" data-athlete-filter="none" aria-pressed="false"><span data-fa="غیرفعال" data-en="Inactive">غیرفعال</span><strong id="coach-filter-count-none">۰</strong></button>
+            </div>
+            <p class="coach-feedback" id="athlete-list-feedback" role="status" aria-live="polite"></p>
+            <div class="coach-athlete-list" id="coach-athlete-list"></div>
+          </div>
         </section>
 
         <section class="coach-panel coach-detail-panel" id="athlete-detail-panel" aria-labelledby="athlete-detail-title">

@@ -22,11 +22,22 @@ const coachText = {
     completeScores: "برای ثبت امتیاز، هر شش عدد را وارد کنید.",
     emptyUpdate: "برای ذخیره، امتیاز یا پیام وارد کنید.",
     logoutError: "خروج ناموفق بود.",
-    currentPassword: "رمز فعلی درست نیست.",
-    phoneInvalid: "شماره موبایل معتبر وارد کنید.",
-    passwordMismatch: "تکرار رمز جدید با رمز واردشده یکسان نیست.",
-    credentialsSaved: "اطلاعات ورود تغییر کرد. با شماره و رمز جدید دوباره وارد شوید.",
-    credentialsError: "تغییر اطلاعات ورود ناموفق بود.",
+    hideAthletes: "بستن فهرست",
+    showAthletes: "نمایش فهرست",
+    joined: "عضویت از",
+    activeStatus: "فعال",
+    expiringStatus: "رو به پایان",
+    expiredStatus: "پایان‌یافته",
+    inactiveStatus: "غیرفعال",
+    revenue: "درآمد",
+    revenueOverview: "نمای ماهانه",
+    revenueNote: "برآورد بر اساس اشتراک‌های ثبت‌شده است؛ پرداخت واقعی در این نسخه ثبت نمی‌شود.",
+    revenuePeriod: "بازه گزارش",
+    thisMonth: "این ماه",
+    revenueLoading: "در حال بارگذاری درآمد…",
+    revenueUnavailable: "اطلاعات درآمد در دسترس نیست.",
+    revenueBookings: "اشتراک",
+    revenueChartLabel: "نمودار ارزش اشتراک‌های ماهانه",
   },
   en: {
     loginError: "Sign in failed.",
@@ -51,20 +62,42 @@ const coachText = {
     completeScores: "Enter all six scores to save an assessment.",
     emptyUpdate: "Enter scores or a message before saving.",
     logoutError: "Sign out failed.",
-    currentPassword: "The current password is incorrect.",
-    phoneInvalid: "Enter a valid phone number.",
-    passwordMismatch: "The new passwords do not match.",
-    credentialsSaved: "Sign-in details changed. Sign in again with your new phone and password.",
-    credentialsError: "Could not change sign-in details.",
+    hideAthletes: "Hide list",
+    showAthletes: "Show list",
+    joined: "Joined",
+    activeStatus: "Active",
+    expiringStatus: "Expiring soon",
+    expiredStatus: "Expired",
+    inactiveStatus: "Inactive",
+    revenue: "Revenue",
+    revenueOverview: "Monthly Overview",
+    revenueNote: "Estimated from subscription bookings; this demo does not record collected payments.",
+    revenuePeriod: "Report period",
+    thisMonth: "This Month",
+    revenueLoading: "Loading revenue…",
+    revenueUnavailable: "Revenue data is unavailable.",
+    revenueBookings: "subscriptions",
+    revenueChartLabel: "Monthly subscription value chart",
   },
 };
 
 let coachLanguage = "fa";
 let athletes = [];
 let selectedAthleteId = null;
+const revenueReports = new Map();
+let revenueRequest = null;
 
 const byId = (id) => document.getElementById(id);
 const t = (key) => coachText[coachLanguage][key];
+
+function updateAthleteListToggle() {
+  const button = byId("athlete-list-toggle");
+  const expanded = button.getAttribute("aria-expanded") === "true";
+  const label = t(expanded ? "hideAthletes" : "showAthletes");
+  byId("athlete-list-toggle-label").textContent = label;
+  button.setAttribute("aria-label", label);
+  byId("athlete-list-toggle-chevron").textContent = expanded ? "⌃" : "⌄";
+}
 
 function scoreRatingClass(value) {
   const score = Number(value);
@@ -110,12 +143,10 @@ async function coachRequest(url, options = {}) {
   return payload;
 }
 
-function showCoachWorkspace(coach = {}) {
+function showCoachWorkspace() {
   byId("coach-login-panel").classList.add("hidden");
   byId("coach-workspace").classList.remove("hidden");
   byId("coach-logout").classList.remove("hidden");
-  byId("coach-settings-toggle").classList.remove("hidden");
-  byId("coach-new-phone").value = coach.phone || "";
 }
 
 function setLanguage(language) {
@@ -130,6 +161,8 @@ function setLanguage(language) {
   });
   const search = byId("athlete-search");
   search.placeholder = search.dataset[language === "fa" ? "placeholderFa" : "placeholderEn"];
+  updateAthleteListToggle();
+  renderCoachStats();
   if (selectedAthleteId) {
     renderAthleteDetail();
     if (draft) {
@@ -160,45 +193,115 @@ function formatCoachUpdateDate(value) {
   }).format(new Date(value));
 }
 
+function formatCoachJoinDate(value) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat(coachLanguage === "fa" ? "fa-IR-u-ca-persian" : "en-US", {
+    year: "numeric",
+    month: "short",
+    timeZone: "Asia/Tehran",
+  }).format(new Date(value));
+}
+
+function getAthleteMembershipCategory(athlete) {
+  const subscriptions = athlete.subscriptions || [];
+  if (subscriptions.some((subscription) => subscription.status === "active")) return "active";
+  if (subscriptions.some((subscription) => subscription.status === "expired")) return "expired";
+  return "none";
+}
+
+function athleteHasExpiringSubscription(athlete) {
+  return athlete.subscriptions?.some((subscription) =>
+    subscription.status === "active" && Number(subscription.daysLeft) >= 0 && Number(subscription.daysLeft) <= 7,
+  ) || false;
+}
+
+function renderCoachStats() {
+  const numberFormat = new Intl.NumberFormat(coachLanguage === "fa" ? "fa-IR" : "en-US");
+  const activeCount = athletes.filter((athlete) => getAthleteMembershipCategory(athlete) === "active").length;
+  const expiringCount = athletes.filter(athleteHasExpiringSubscription).length;
+
+  byId("coach-stat-total").textContent = numberFormat.format(athletes.length);
+  byId("coach-stat-active").textContent = numberFormat.format(activeCount);
+  byId("coach-stat-expiring").textContent = numberFormat.format(expiringCount);
+  updateRevenueStat();
+}
+
+function currentTehranMonth() {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Tehran",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const year = parts.find((part) => part.type === "year").value;
+  const month = parts.find((part) => part.type === "month").value;
+  return `${year}-${month}`;
+}
+
+function formatRevenueAmount(amount, compact = true) {
+  const options = compact
+    ? { notation: "compact", maximumFractionDigits: 1 }
+    : { maximumFractionDigits: 0 };
+  return new Intl.NumberFormat(coachLanguage === "fa" ? "fa-IR" : "en-US", options)
+    .format(Math.max(0, Number(amount) || 0));
+}
+
+function updateRevenueStat() {
+  const report = revenueReports.get(currentTehranMonth());
+  byId("coach-stat-revenue").textContent = report ? formatRevenueAmount(report.total) : "—";
+}
+
+async function loadRevenueAmount() {
+  const month = currentTehranMonth();
+  if (revenueReports.has(month)) {
+    updateRevenueStat();
+    return;
+  }
+  if (revenueRequest) return revenueRequest;
+  revenueRequest = (async () => {
+    try {
+      const report = await coachRequest(`/api/coach/revenue?month=${encodeURIComponent(month)}`);
+      revenueReports.set(month, report);
+      updateRevenueStat();
+    } catch {
+      byId("coach-stat-revenue").textContent = "—";
+    } finally {
+      revenueRequest = null;
+    }
+  })();
+  await revenueRequest;
+}
+
 function renderAthleteList() {
   const query = normalizedSearch(byId("athlete-search").value);
   const filter = byId("athlete-filter").value;
-  const getSubscriptionStatus = (athlete) => {
-    const subscription = athlete.subscriptions?.[0];
-    if (!subscription) return "none";
-    return subscription.status === "active" ? "active" : "expired";
-  };
-  const visibleAthletes = athletes.filter((athlete) => {
-    const text = normalizedSearch(`${athlete.firstName} ${athlete.lastName} ${athlete.phone}`);
-    return text.includes(query) && (filter === "all" || getSubscriptionStatus(athlete) === filter);
-  });
   const statusOrder = { active: 0, expired: 1, none: 2 };
-  visibleAthletes.sort((first, second) => {
-    const statusDifference = statusOrder[getSubscriptionStatus(first)] - statusOrder[getSubscriptionStatus(second)];
-    if (statusDifference) return statusDifference;
+  const visibleAthletes = athletes.filter((athlete) => {
+    const nameAndPhone = normalizedSearch(`${athlete.firstName} ${athlete.lastName} ${athlete.phone}`);
+    const category = getAthleteMembershipCategory(athlete);
+    const matchesFilter = filter === "all" || filter === category || (filter === "expiring" && athleteHasExpiringSubscription(athlete));
+    return nameAndPhone.includes(query) && matchesFilter;
+  }).sort((first, second) => {
+    const difference = statusOrder[getAthleteMembershipCategory(first)] - statusOrder[getAthleteMembershipCategory(second)];
+    if (difference) return difference;
     const firstUpdated = first.coachUpdatedAt ? new Date(first.coachUpdatedAt).getTime() : 0;
     const secondUpdated = second.coachUpdatedAt ? new Date(second.coachUpdatedAt).getTime() : 0;
     if (firstUpdated !== secondUpdated) return secondUpdated - firstUpdated;
     return `${first.firstName} ${first.lastName}`.localeCompare(`${second.firstName} ${second.lastName}`, coachLanguage);
   });
-  byId("athlete-count").textContent = new Intl.NumberFormat(coachLanguage === "fa" ? "fa-IR" : "en").format(visibleAthletes.length);
+  byId("athlete-count").textContent = new Intl.NumberFormat(coachLanguage === "fa" ? "fa-IR" : "en-US").format(visibleAthletes.length);
   byId("coach-athlete-list").innerHTML = visibleAthletes.length
     ? visibleAthletes.map((athlete) => {
       const membership = athlete.subscriptions?.[0];
+      const category = getAthleteMembershipCategory(athlete);
       const status = membership
-        ? membership.status === "active"
-          ? `${membership.daysLeft} ${escapeHTML(t("daysLeft"))}`
-          : escapeHTML(t("expired"))
+        ? membership.status === "active" ? `${membership.daysLeft} ${escapeHTML(t("daysLeft"))}` : escapeHTML(t("expired"))
         : escapeHTML(t("noSubscription"));
-      const membershipLabel = getSubscriptionStatus(athlete);
       const className = membership
-        ? coachLanguage === "fa"
-          ? membership.classNameFa || membership.classNameEn
-          : membership.classNameEn || membership.classNameFa
+        ? coachLanguage === "fa" ? membership.classNameFa || membership.classNameEn : membership.classNameEn || membership.classNameFa
         : "";
       return `<button class="coach-athlete-card${athlete.id === selectedAthleteId ? " selected" : ""}" type="button" data-athlete-id="${escapeHTML(athlete.id)}">
         <span class="coach-athlete-identity"><span class="coach-athlete-avatar" aria-hidden="true">${escapeHTML(`${athlete.firstName?.[0] || ""}${athlete.lastName?.[0] || ""}`)}</span><span class="coach-athlete-info"><strong class="coach-athlete-name">${escapeHTML(`${athlete.firstName} ${athlete.lastName}`)}</strong><span class="coach-athlete-phone" dir="ltr">${escapeHTML(athlete.phone)}</span></span></span>
-        <span class="coach-athlete-membership coach-membership-${membershipLabel}"><strong>${status}</strong>${className ? `<small>${escapeHTML(className)}</small>` : ""}</span>
+        <span class="coach-athlete-membership coach-membership-${category}"><strong>${status}</strong>${className ? `<small>${escapeHTML(className)}</small>` : ""}</span>
         <span class="coach-athlete-updated"><span>${escapeHTML(t("lastUpdated"))}</span><time>${escapeHTML(athlete.coachUpdatedAt ? formatCoachUpdateDate(athlete.coachUpdatedAt) : t("notUpdated"))}</time></span>
       </button>`;
     }).join("")
@@ -207,7 +310,6 @@ function renderAthleteList() {
     button.addEventListener("click", () => selectAthlete(button.dataset.athleteId));
   });
 }
-
 function renderAthleteDetail() {
   const athlete = athletes.find((item) => item.id === selectedAthleteId);
   if (!athlete) return;
@@ -260,6 +362,8 @@ async function loadAthletes() {
   try {
     const result = await coachRequest("/api/coach/athletes");
     athletes = result.athletes || [];
+    renderCoachStats();
+    void loadRevenueAmount();
     byId("athlete-list-feedback").textContent = "";
     if (!athletes.some((athlete) => athlete.id === selectedAthleteId)) {
       selectedAthleteId = null;
@@ -272,7 +376,6 @@ async function loadAthletes() {
       byId("coach-workspace").classList.add("hidden");
       byId("coach-login-panel").classList.remove("hidden");
       byId("coach-logout").classList.add("hidden");
-      byId("coach-settings-toggle").classList.add("hidden");
     }
     byId("athlete-list-feedback").textContent = error.message || t("loadError");
   }
@@ -280,6 +383,46 @@ async function loadAthletes() {
 
 byId("coach-language").addEventListener("click", () => {
   setLanguage(coachLanguage === "fa" ? "en" : "fa");
+});
+
+byId("athlete-list-toggle").addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  const expanded = button.getAttribute("aria-expanded") !== "true";
+  const content = byId("coach-athletes-content");
+  button.setAttribute("aria-expanded", String(expanded));
+  content.setAttribute("aria-hidden", String(!expanded));
+  content.inert = !expanded;
+  byId("coach-athletes-panel").classList.toggle("is-collapsed", !expanded);
+  byId("coach-grid").classList.toggle("is-athletes-collapsed", !expanded);
+  updateAthleteListToggle();
+});
+
+function applyCoachAthleteFilter(filter, revealList = false) {
+  byId("athlete-filter").value = filter;
+  if (revealList) {
+    byId("athlete-search").value = "";
+    const panel = byId("coach-athletes-panel");
+    const content = byId("coach-athletes-content");
+    const toggle = byId("athlete-list-toggle");
+    panel.classList.remove("is-collapsed");
+    byId("coach-grid").classList.remove("is-athletes-collapsed");
+    content.setAttribute("aria-hidden", "false");
+    content.inert = false;
+    toggle.setAttribute("aria-expanded", "true");
+    updateAthleteListToggle();
+    window.setTimeout(() => panel.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    }), 80);
+  }
+  renderAthleteList();
+}
+
+document.querySelectorAll("[data-coach-filter]").forEach((button) => {
+  button.addEventListener("click", () => applyCoachAthleteFilter(button.dataset.coachFilter, true));
+});
+document.querySelectorAll("[data-athlete-filter]").forEach((button) => {
+  button.addEventListener("click", () => applyCoachAthleteFilter(button.dataset.athleteFilter));
 });
 
 byId("coach-assessment-form").querySelectorAll(".coach-score-grid select").forEach((select) => {
@@ -294,7 +437,7 @@ byId("coach-login-form").addEventListener("submit", async (event) => {
   feedback.textContent = "";
   button.disabled = true;
   try {
-    const { coach } = await coachRequest("/api/coach/login", {
+    await coachRequest("/api/coach/login", {
       method: "POST",
       body: JSON.stringify({
         phone: byId("coach-phone").value,
@@ -302,7 +445,7 @@ byId("coach-login-form").addEventListener("submit", async (event) => {
       }),
     });
     formElement.reset();
-    showCoachWorkspace(coach);
+    showCoachWorkspace();
     await loadAthletes();
   } catch (error) {
     feedback.textContent = error.message || t("loginError");
@@ -316,64 +459,13 @@ byId("coach-logout").addEventListener("click", async () => {
     await coachRequest("/api/coach/logout", { method: "POST", body: "{}" });
     athletes = [];
     selectedAthleteId = null;
+    revenueReports.clear();
+    updateRevenueStat();
     byId("coach-workspace").classList.add("hidden");
     byId("coach-login-panel").classList.remove("hidden");
     byId("coach-logout").classList.add("hidden");
-    byId("coach-settings-toggle").classList.add("hidden");
-    byId("coach-credentials-panel").classList.add("hidden");
   } catch (error) {
     window.alert(error.message || t("logoutError"));
-  }
-});
-
-byId("coach-settings-toggle").addEventListener("click", () => {
-  const panel = byId("coach-credentials-panel");
-  panel.classList.toggle("hidden");
-  if (!panel.classList.contains("hidden")) byId("coach-current-password").focus();
-});
-
-byId("coach-credentials-cancel").addEventListener("click", () => {
-  byId("coach-credentials-form").reset();
-  byId("coach-credentials-feedback").textContent = "";
-  byId("coach-credentials-panel").classList.add("hidden");
-});
-
-byId("coach-credentials-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const feedback = byId("coach-credentials-feedback");
-  const button = byId("coach-credentials-save");
-  feedback.textContent = "";
-  feedback.classList.remove("is-error", "is-visible");
-  if (form.elements.newPassword.value !== form.elements.confirmPassword.value) {
-    feedback.textContent = t("passwordMismatch");
-    feedback.classList.add("is-error", "is-visible");
-    return;
-  }
-  button.disabled = true;
-  try {
-    const result = await coachRequest("/api/coach/credentials", {
-      method: "POST",
-      body: JSON.stringify({
-        currentPassword: form.elements.currentPassword.value,
-        phone: form.elements.phone.value,
-        newPassword: form.elements.newPassword.value,
-      }),
-    });
-    form.reset();
-    byId("coach-credentials-panel").classList.add("hidden");
-    byId("coach-workspace").classList.add("hidden");
-    byId("coach-logout").classList.add("hidden");
-    byId("coach-settings-toggle").classList.add("hidden");
-    byId("coach-login-panel").classList.remove("hidden");
-    byId("coach-phone").value = result.phone;
-    byId("coach-password").value = "";
-    byId("coach-login-feedback").textContent = t("credentialsSaved");
-  } catch (error) {
-    feedback.textContent = error.message || t("credentialsError");
-    feedback.classList.add("is-error", "is-visible");
-  } finally {
-    button.disabled = false;
   }
 });
 
@@ -441,7 +533,7 @@ setLanguage("fa");
 coachRequest("/api/coach/session")
   .then(async ({ coach }) => {
     if (coach) {
-      showCoachWorkspace(coach);
+      showCoachWorkspace();
       await loadAthletes();
     }
   })
