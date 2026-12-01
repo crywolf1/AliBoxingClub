@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preload" as="image" href="/assets/hero.png?v=20261130-1" fetchpriority="high" />
     <title>باشگاه بوکس علی | Ali Boxing Club</title>
-    <link rel="stylesheet" href="styles.css?v=20261201-auth-phosphor-2" />
-    <script src="app.js?v=20261130-ticker-loop-4" defer></script>
+    <link rel="stylesheet" href="styles.css?v=20261201-clean-site-7" />
+    <script src="app.js?v=20261201-clean-site-1" defer></script>
   </head>
   <body>
     <a
@@ -203,12 +203,11 @@
           </div>
           <p
             class="section-intro"
-            data-fa="از اولین تجربه تا تمرین جدی؛ کلاس مناسب خودت را انتخاب کن. ظرفیت هر جلسه به‌روز است و رزرو فقط وقتی قطعی می‌شود که پرداخت آزمایشی را تأیید کنی."
-            data-en="From your first session to focused training, find your fit. Session capacity updates as you book; your reservation is confirmed after the demo payment step."
+            data-fa="از اولین تجربه تا تمرین جدی؛ کلاس مناسب خودت را انتخاب کن. ظرفیت جلسات به‌روز است و با انتخاب هر برنامه، مسیر ثبت اشتراک را ادامه بده."
+            data-en="From your first session to focused training, find your fit. Check current availability and continue to enroll in a class."
           >
-            از اولین تجربه تا تمرین جدی؛ کلاس مناسب خودت را انتخاب کن. ظرفیت هر
-            جلسه به‌روز است و رزرو فقط وقتی قطعی می‌شود که پرداخت آزمایشی را
-            تأیید کنی.
+            از اولین تجربه تا تمرین جدی؛ کلاس مناسب خودت را انتخاب کن. ظرفیت
+            جلسات به‌روز است و با انتخاب هر برنامه، مسیر ثبت اشتراک را ادامه بده.
           </p>
         </div>
         <div class="filter-row">
@@ -242,13 +241,9 @@
           >
         </div>
         <div class="class-grid" id="class-grid" aria-live="polite"></div>
-        <p
-          class="demo-note"
-          data-fa="قیمت کلاس‌ها و پرداخت‌ها در این نسخه نمایشی هستند؛ هیچ مبلغی دریافت نمی‌شود."
-          data-en="Class prices and payments are placeholders; no money will be charged."
-        >
-          قیمت کلاس‌ها و پرداخت‌ها در این نسخه نمایشی هستند؛ هیچ مبلغی دریافت
-          نمی‌شود.
+        <p class="helper-note" data-fa="پرداخت آنلاین از طریق این سایت در دسترس نیست؛ برای هماهنگی پرداخت با باشگاه تماس بگیرید." data-en="Online payment is not available on this site. Contact the club to arrange payment.">
+          پرداخت آنلاین از طریق این سایت در دسترس نیست؛ برای هماهنگی پرداخت با
+          باشگاه تماس بگیرید.
         </p>
       </section>
 
@@ -284,67 +279,31 @@
               ><span aria-hidden="true">↙</span>
             </button>
           </div>
-          <div class="score-card">
+          <div class="score-card assessment-card">
             <div class="score-card-top">
               <span
-                data-fa="نمونه ارزیابی مربی"
-                data-en="SAMPLE COACH ASSESSMENT"
-                >نمونه ارزیابی مربی</span
+                data-fa="ارزیابی اختصاصی مربی"
+                data-en="PERSONAL COACH ASSESSMENT"
+                >ارزیابی اختصاصی مربی</span
               ><span class="private-tag"
                 ><span aria-hidden="true">●</span
                 ><span data-fa="خصوصی" data-en="PRIVATE">خصوصی</span></span
               >
             </div>
-            <div class="sample-athlete">
-              <div class="athlete-avatar">آ</div>
-              <div>
-                <strong data-fa="ارزیابی ورزشکار" data-en="Athlete assessment"
-                  >ارزیابی ورزشکار</strong
-                ><small
-                  data-fa="به‌روزرسانی توسط مربی"
-                  data-en="Updated by your coach"
-                  >به‌روزرسانی توسط مربی</small
-                >
-              </div>
-              <span class="sample-score">78<small>/100</small></span>
-            </div>
-            <div class="metric-row">
-              <span data-fa="استقامت قلبی" data-en="Cardio">استقامت قلبی</span>
-              <div class="metric-track"><span style="--score: 82%"></span></div>
-              <strong>82</strong>
-            </div>
-            <div class="metric-row">
-              <span data-fa="قدرت" data-en="Power">قدرت</span>
-              <div class="metric-track"><span style="--score: 76%"></span></div>
-              <strong>76</strong>
-            </div>
-            <div class="metric-row">
-              <span data-fa="سرعت" data-en="Speed">سرعت</span>
-              <div class="metric-track"><span style="--score: 69%"></span></div>
-              <strong>69</strong>
-            </div>
-            <div class="coach-message">
-              <div class="message-heading">
-                <span class="coach-dot">م</span
-                ><strong data-fa="پیام مربی" data-en="COACH'S NOTE"
-                  >پیام مربی</strong
-                ><time data-fa="نمونه" data-en="SAMPLE">نمونه</time>
-              </div>
-              <p
-                data-fa="ریتمت بهتر شده؛ این هفته روی برگشت سریع دست‌ها بعد از ضربه تمرکز کن."
-                data-en="Your rhythm is improving. This week, focus on bringing your hands back quickly after each punch."
-              >
-                ریتمت بهتر شده؛ این هفته روی برگشت سریع دست‌ها بعد از ضربه تمرکز
-                کن.
-              </p>
-            </div>
-            <p
-              class="sample-disclaimer"
-              data-fa="این ارزیابی فقط نمونه است و نتیجه واقعی شما نیست."
-              data-en="This is a sample assessment, not your personal result."
-            >
-              این ارزیابی فقط نمونه است و نتیجه واقعی شما نیست.
+            <p class="assessment-card-intro" data-fa="مربی روند پیشرفتت را در شش بخش ثبت می‌کند و بازخورد شخصی می‌دهد." data-en="Your coach tracks your progress across six areas and adds personal feedback.">
+              مربی روند پیشرفتت را در شش بخش ثبت می‌کند و بازخورد شخصی می‌دهد.
             </p>
+            <div class="assessment-feature-grid">
+              <span data-fa="استقامت" data-en="Conditioning">استقامت</span>
+              <span data-fa="قدرت" data-en="Power">قدرت</span>
+              <span data-fa="سرعت" data-en="Speed">سرعت</span>
+              <span data-fa="تکنیک" data-en="Technique">تکنیک</span>
+              <span data-fa="دفاع" data-en="Defense">دفاع</span>
+              <span data-fa="جابه‌جایی پا" data-en="Footwork">جابه‌جایی پا</span>
+            </div>
+            <div class="assessment-card-footer" data-fa="نتایج فقط در پروفایل خصوصی خودت نمایش داده می‌شود." data-en="Your results appear only in your private profile.">
+              نتایج فقط در پروفایل خصوصی خودت نمایش داده می‌شود.
+            </div>
           </div>
         </div>
       </section>
@@ -401,9 +360,8 @@
               </select></label
             >
             <div class="fight-total">
-              <span data-fa="مبلغ آزمایشی" data-en="Demo total"
-                >مبلغ آزمایشی</span
-              ><strong id="fight-total">$10</strong>
+              <span data-fa="مدت تمرین" data-en="Training time">مدت تمرین</span
+              ><strong id="fight-total">۲ راند</strong>
             </div>
             <button class="button button-primary fight-submit" type="submit">
               <span data-fa="رزرو مبارزه" data-en="Book your rounds"
@@ -411,13 +369,8 @@
               ><span aria-hidden="true">↙</span>
             </button>
           </form>
-          <p
-            class="fight-footnote"
-            data-fa="قیمت فعلی صرفاً نمونه است: ۵ دلار برای هر راند. پرداخت واقعی فعال نیست."
-            data-en="Placeholder pricing only: $5 per round. Real payment is not enabled."
-          >
-            قیمت فعلی صرفاً نمونه است: ۵ دلار برای هر راند. پرداخت واقعی فعال
-            نیست.
+          <p class="fight-footnote" data-fa="هزینه نهایی بر اساس تعداد راندها با باشگاه هماهنگ می‌شود." data-en="The club will confirm the final fee based on the number of rounds.">
+            هزینه نهایی بر اساس تعداد راندها با باشگاه هماهنگ می‌شود.
           </p>
         </div>
       </section>
@@ -462,7 +415,7 @@
       id="profile-dialog"
       aria-labelledby="profile-title"
     >
-      <div class="auth-dialog-art" aria-hidden="true"><img src="/assets/registery.jpg?v=2" alt="" /></div>
+      <div class="auth-dialog-art" aria-hidden="true"><img src="/assets/registery.jpg?v=5" alt="" /></div>
       <button
         class="dialog-close"
         type="button"
@@ -490,11 +443,10 @@
         </h2>
         <p
           class="dialog-help"
-          data-fa="برای ساخت پروفایل شماره موبایلت را وارد کن. در نسخه محلی کد آزمایشی همین‌جا نمایش داده می‌شود."
-          data-en="Enter your phone number to create a profile. In local development, the demo code appears here on the page."
+          data-fa="شماره تلفنت را وارد کن تا کد تأیید برایت پیامک شود."
+          data-en="Enter your phone number and we’ll text you a verification code."
         >
-          برای ساخت پروفایل شماره موبایلت را وارد کن. در نسخه محلی کد آزمایشی
-          همین‌جا نمایش داده می‌شود.
+          شماره تلفنت را وارد کن تا کد تأیید برایت پیامک شود.
         </p>
         <form id="phone-form">
           <label
@@ -513,17 +465,17 @@
             required
           />
           <button class="button button-primary full-button" type="submit">
-            <span data-fa="دریافت کد آزمایشی" data-en="Send demo code"
-              >دریافت کد آزمایشی</span
+            <span data-fa="دریافت کد تأیید" data-en="Send verification code"
+              >دریافت کد تأیید</span
             ><span aria-hidden="true">↙</span>
           </button>
         </form>
         <p
           class="security-note"
-          data-fa="نسخه نمایشی است؛ احراز هویت واقعی یا ارسال پیامک انجام نمی‌شود."
-          data-en="Demo only; no real authentication or SMS is performed."
+          data-fa="برای تأیید شماره، کد یک‌بارمصرف پیامکی ارسال می‌شود."
+          data-en="A one-time SMS code is used to verify your number."
         >
-          نسخه نمایشی است؛ احراز هویت واقعی یا ارسال پیامک انجام نمی‌شود.
+          برای تأیید شماره، کد یک‌بارمصرف پیامکی ارسال می‌شود.
         </p>
         <button
           class="back-button"
@@ -703,11 +655,10 @@
         </form>
         <p
           class="security-note"
-          data-fa="ارسال پیامک در این نسخه فعال نیست؛ کد آزمایشی در محیط محلی بالای فرم بعدی نمایش داده می‌شود."
-          data-en="SMS delivery is not configured. In local development, the code appears above the next form."
+          data-fa="اگر شماره در حسابی ثبت شده باشد، کد بازیابی برای آن پیامک می‌شود."
+          data-en="If an account exists for that number, a recovery code will be sent by SMS."
         >
-          ارسال پیامک در این نسخه فعال نیست؛ کد آزمایشی در محیط محلی بالای فرم
-          بعدی نمایش داده می‌شود.
+          اگر شماره در حسابی ثبت شده باشد، کد بازیابی برای آن پیامک می‌شود.
         </p>
         <button
           class="back-button"
@@ -741,14 +692,6 @@
         >
           کد بازیابی تا ۱۵ دقیقه معتبر است. رمز جدید باید حداقل ۱۰ نویسه داشته
           باشد.
-        </p>
-        <p class="demo-code-notice hidden" id="reset-demo-code" role="status">
-          <span
-            data-fa="کد آزمایشی (فقط محیط محلی):"
-            data-en="Demo code (local development only):"
-            >کد آزمایشی (فقط محیط محلی):</span
-          >
-          <strong></strong>
         </p>
         <form id="reset-form">
           <label

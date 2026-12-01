@@ -47,6 +47,7 @@ const publicFiles = new Map([
   ["/assets/hero.png", ["assets/hero.png", "image/png"]],
   ["/assets/adminbg.jpg", ["assets/adminbg.jpg", "image/jpeg"]],
   ["/assets/dashboardmain.jpg", ["assets/dashboardmain.jpg", "image/jpeg"]],
+  ["/assets/registery.jpg", ["assets/registery.jpg", "image/jpeg"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/athlete-dashboard.js", ["athlete-dashboard.js", "text/javascript; charset=utf-8"]],
   ["/booking.js", ["booking.js", "text/javascript; charset=utf-8"]],
@@ -60,11 +61,6 @@ const seedClasses = [
   { _id: "c2", nameFa: "تکنیک و کیسه", nameEn: "Technique & Bag Work", descKey: "boxing", days: [0, 2, 4], time: "18:30", type: "public", capacity: 10, booked: 0, price: 300000 },
   { _id: "c3", nameFa: "تمرین خصوصی VIP", nameEn: "VIP Coaching", descKey: "vipDesc", days: [6, 1, 3], time: "19:00", type: "vip", capacity: 4, booked: 0, price: 900000 },
   { _id: "c4", nameFa: "آمادگی بدنی", nameEn: "Fight Conditioning", descKey: "strength", days: [0, 2, 4], time: "16:30", type: "public", capacity: 8, booked: 0, price: 280000 },
-];
-
-const seedAthletes = [
-  { _id: "sample-1", firstName: "آرش", lastName: "کاظمی", phone: "0912•••۱۲۳۴", cardio: 82, power: 76, speed: 69, message: "ریتمت بهتر شده؛ این هفته روی برگشت سریع دست‌ها بعد از ضربه تمرکز کن." },
-  { _id: "sample-2", firstName: "سارا", lastName: "محمدی", phone: "0935•••۵۶۷۸", cardio: 74, power: 81, speed: 88, message: "" },
 ];
 
 function sendJson(response, status, value) {
@@ -616,7 +612,7 @@ async function handleApi(request, response, db) {
     }
     await expireSubscriptions(db);
     const [athleteList, subscriptionList, latestAssessments] = await Promise.all([
-      athletes.find().sort({ firstName: 1, lastName: 1 }).toArray(),
+      athletes.find({ _id: { $nin: ["sample-1", "sample-2"] } }).sort({ firstName: 1, lastName: 1 }).toArray(),
       subscriptions.find().sort({ startedAt: -1 }).toArray(),
       assessments.aggregate([
         { $sort: { createdAt: -1 } },
@@ -881,24 +877,49 @@ async function handleApi(request, response, db) {
   }
 
   if (request.method === "POST" && pathname === "/api/auth/forgot-password") {
-    if (process.env.NODE_ENV === "production") {
-      sendJson(response, 503, { error: "Password recovery SMS is not configured. Contact the site administrator." });
-      return;
-    }
     const body = await readJson(request);
     const phone = normalizePhone(body.phone);
-    let demoCode;
-    if (phone && await athletes.findOne({ phoneNormalized: phone })) {
-      try {
-        demoCode = await issuePhoneChallenge(db, phone, "password-reset");
-      } catch (error) {
-        if (error.status !== 429) throw error;
+    if (!phone) {
+      sendJson(response, 422, { error: "Enter a valid phone number containing 8 to 15 digits." });
+      return;
+    }
+    if (await athletes.findOne({ phoneNormalized: phone })) {
+      const activeChallenge = await db.collection("auth_challenges").findOne({
+        phone,
+        purpose: "password-reset",
+        deliveryFailed: { $ne: true },
+        expiresAt: { $gt: new Date() },
+      });
+      if (!activeChallenge) {
+        let code;
+        try {
+          code = await issuePhoneChallenge(db, phone, "password-reset");
+        } catch (error) {
+          if (error.status === 429) {
+            const recentFailedDelivery = await db.collection("auth_challenges").findOne({
+              phone,
+              purpose: "password-reset",
+              deliveryFailed: true,
+              createdAt: { $gt: new Date(Date.now() - 60_000) },
+            });
+            if (recentFailedDelivery) throw error;
+            sendJson(response, 202, { sent: true });
+            return;
+          }
+          throw error;
+        }
+        try {
+          await sendSmsIrVerification(smsIrMobile(phone), code);
+        } catch (error) {
+          await db.collection("auth_challenges").updateOne(
+            { phone, purpose: "password-reset", codeHash: hashValue(code) },
+            { $set: { deliveryFailed: true } },
+          );
+          throw error;
+        }
       }
     }
-    sendJson(response, 202, {
-      sent: true,
-      demoCode: process.env.NODE_ENV === "production" ? undefined : demoCode,
-    });
+    sendJson(response, 202, { sent: true });
     return;
   }
 
@@ -951,7 +972,6 @@ async function handleApi(request, response, db) {
       date: body.date,
       time: body.time,
       rounds: Number(body.rounds),
-      total: Number(body.rounds) * 5,
       createdAt: new Date(),
     };
     await fightBookings.insertOne(booking);
@@ -1393,7 +1413,6 @@ async function initializeDatabase(db) {
   if (!await db.collection("settings").findOne({ _id: "initial-data" })) {
     await Promise.all([
       seedCollection(db.collection("classes"), seedClasses),
-      seedCollection(db.collection("athletes"), seedAthletes),
     ]);
     await db.collection("settings").insertOne({ _id: "initial-data", createdAt: new Date() });
   }

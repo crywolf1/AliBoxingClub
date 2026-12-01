@@ -10,7 +10,6 @@ const translations = {
     currentResults: "آخرین نتیجه",
     assessmentHistory: "تاریخچه ارزیابی‌ها",
     noAssessments: "هنوز ارزیابی‌ای ثبت نشده است. نتیجه پس از ثبت مربی اینجا نمایش داده می‌شود.",
-    starterStats: "امتیازهای شروع ۵۰ هستند و تا ثبت ارزیابی واقعی مربی، تخمینی باقی می‌مانند.",
     trainingBookings: "جلسه‌های رزروشده",
     noBookings: "هنوز جلسه‌ای رزرو نکرده‌اید.",
     assessmentNote: "بازخورد مربی",
@@ -24,7 +23,7 @@ const translations = {
     invalidCode: "کد واردشده درست یا معتبر نیست. پیامک را بررسی کن و دوباره تلاش کن.",
     codeSent: "کد تأیید به تلفن همراه شما ارسال شد.",
     codeResumed: "کد قبلی هنوز معتبر است؛ همان کد پیامک‌شده را وارد کن.",
-    recoveryRequested: "اگر این شماره پروفایل داشته باشد، کد بازیابی در ترمینال اجرای سرور چاپ شده است.",
+    recoveryRequested: "اگر این شماره در حسابی ثبت شده باشد، کد بازیابی برای آن پیامک می‌شود.",
     profileSaved: "پروفایلت ذخیره شد. امتیاز و پیام مربی بعد از ارزیابی در همین بخش قابل مشاهده خواهد بود.",
     classFull: "ظرفیت این کلاس تکمیل شده است.",
     chooseThreeDays: "برای هر کلاس دقیقاً سه روز تمرین در هفته انتخاب کن.",
@@ -39,9 +38,8 @@ const translations = {
     weekday6: "شنبه",
     threeSessions: "۳ جلسه در هفته",
     subscriptionTitle: "تأیید اشتراک ۳۰ روزه",
-    subscriptionDemo: "رزرو، اشتراک ۳۰ روزه را شروع می‌کند. پرداخت آنلاین در این نسخه فعال نیست.",
     booked: "اشتراک ۳۰ روزه فعال شد.",
-    fightBooked: "زمان مبارزه رزرو شد. پرداخت واقعی انجام نشد.",
+    fightBooked: "درخواست رزرو راندها ثبت شد.",
     classAdded: "کلاس به برنامه اضافه شد.",
     classRemoved: "کلاس از برنامه حذف شد.",
     coachSaved: "عملکرد و پیام مربی ذخیره شد.",
@@ -66,19 +64,12 @@ const translations = {
     classAt: "جلسه",
     filled: "پر شده",
     sessionRemoved: "حذف",
-    demoPaymentTitle: "پرداخت آزمایشی",
-    demoPaymentBody: "این نسخه فقط رابط کاربری پرداخت را شبیه‌سازی می‌کند. اتصال به درگاه بانکی ایران بعداً انجام می‌شود.",
-    confirmDemo: "تأیید پرداخت آزمایشی",
-    cancel: "انصراف",
-    confirm: "تأیید",
     medicalPrivate: "اطلاعات پزشکی محرمانه است. فقط اطلاعات لازم را وارد کنید؛ در نسخه واقعی به رضایت و حفاظت امن نیاز دارد.",
     loginFirst: "برای رزرو، ابتدا پروفایل خود را بسازید.",
     dateRequired: "لطفاً تاریخ رزرو را انتخاب کنید.",
     wrongPassword: "رمز اشتباه است.",
     adminEnabled: "حالت مربی فعال شد.",
     seat: "جای خالی",
-    bookingTitle: "تأیید رزرو",
-    paymentFor: "پرداخت آزمایشی برای",
   },
   en: {
     registered: "Profile saved successfully.",
@@ -87,7 +78,6 @@ const translations = {
     currentResults: "Latest results",
     assessmentHistory: "Assessment history",
     noAssessments: "No assessments yet. Your coach's results will appear here after they are recorded.",
-    starterStats: "Starter scores are set to 50 until your coach records real assessment results.",
     trainingBookings: "Booked sessions",
     noBookings: "You haven't booked a session yet.",
     assessmentNote: "Coach feedback",
@@ -101,7 +91,7 @@ const translations = {
     invalidCode: "That code is incorrect or expired. Check your SMS and try again.",
     codeSent: "A verification code was sent to your phone.",
     codeResumed: "Your previous code is still valid. Enter the code from your SMS.",
-    recoveryRequested: "If an account exists for this number, its reset code was printed in the server terminal.",
+    recoveryRequested: "If an account exists for this number, a recovery code will be sent by SMS.",
     profileSaved: "Your profile is saved. Your coach's scores and message will appear here after an assessment.",
     classFull: "This class is full.",
     chooseThreeDays: "Select exactly three training days for each class.",
@@ -116,9 +106,8 @@ const translations = {
     weekday6: "Saturday",
     threeSessions: "3 sessions per week",
     subscriptionTitle: "Confirm 30-day subscription",
-    subscriptionDemo: "Confirming starts a 30-day subscription. Online payment is not enabled in this demo.",
     booked: "Your 30-day subscription is active.",
-    fightBooked: "Fight session booked. No real payment was made.",
+    fightBooked: "Your round booking request has been received.",
     classAdded: "Class added to the schedule.",
     classRemoved: "Class removed from the schedule.",
     coachSaved: "Performance scores and coach message saved.",
@@ -143,19 +132,12 @@ const translations = {
     classAt: "Session",
     filled: "Full",
     sessionRemoved: "Remove",
-    demoPaymentTitle: "Demo payment",
-    demoPaymentBody: "This version only simulates the payment interface. Iranian bank gateway integration can be added later.",
-    confirmDemo: "Confirm demo payment",
-    cancel: "Cancel",
-    confirm: "Confirm",
     medicalPrivate: "Medical information is sensitive. Enter only what is needed; a real service requires your consent and secure protection.",
     loginFirst: "Create your profile before booking a class.",
     dateRequired: "Please choose a booking date.",
     wrongPassword: "Incorrect password.",
     adminEnabled: "Coach mode enabled.",
     seat: "spots left",
-    bookingTitle: "Confirm booking",
-    paymentFor: "Demo payment for",
   },
 };
 
@@ -177,19 +159,6 @@ function readStorage(key, fallback) {
   } catch (error) {
     console.error(`Unable to read ${key} from local storage.`, error);
     return fallback;
-  }
-}
-
-function showDemoCode(elementId, code) {
-  const notice = document.getElementById(elementId);
-  const value = notice.querySelector("strong");
-  if (code) {
-    value.textContent = code;
-    notice.classList.remove("hidden");
-    document.getElementById(elementId === "registration-demo-code" ? "code-input" : "reset-code").value = code;
-  } else {
-    value.textContent = "";
-    notice.classList.add("hidden");
   }
 }
 
@@ -310,6 +279,7 @@ function applyLanguage() {
   updateProfileButtons();
   renderClasses();
   renderAdmin();
+  updateFightTotal();
   const profile = getCurrentProfile();
   if (profile && document.getElementById("profile-dialog").open
     && !document.getElementById("profile-step-done").classList.contains("hidden")) {
@@ -367,7 +337,7 @@ function renderClasses() {
   ));
   const grid = document.getElementById("class-grid");
   if (!list.length) {
-    grid.innerHTML = `<p class="demo-note">${escapeHTML(t("emptyClasses"))}</p>`;
+    grid.innerHTML = `<p class="helper-note">${escapeHTML(t("emptyClasses"))}</p>`;
     return;
   }
   grid.innerHTML = list.map((item) => {
@@ -472,22 +442,18 @@ function authenticate(athlete) {
 
 function renderAthleteReport(profile) {
   const report = document.getElementById("athlete-private-report");
-  report.innerHTML = `<p class="demo-note">${escapeHTML(language === "fa" ? "در حال بارگذاری داشبورد..." : "Loading your dashboard...")}</p>`;
+  report.innerHTML = `<p class="helper-note">${escapeHTML(language === "fa" ? "در حال بارگذاری داشبورد..." : "Loading your dashboard...")}</p>`;
   apiRequest(`/api/athletes/${encodeURIComponent(profile.id)}/dashboard`)
     .then(({ athlete, assessments, bookings }) => {
       renderAthleteDashboard(report, athlete, assessments, bookings);
     })
     .catch((error) => {
-      report.innerHTML = `<p class="demo-note">${escapeHTML(t("dashboardLoadError"))}</p>`;
+      report.innerHTML = `<p class="helper-note">${escapeHTML(t("dashboardLoadError"))}</p>`;
       showRequestError(error);
     });
 }
 
 function renderAthleteDashboard(report, athlete, assessments, bookings) {
-  const metrics = language === "fa"
-    ? [["استقامت قلبی", athlete.cardio], ["قدرت", athlete.power], ["سرعت", athlete.speed]]
-    : [["Cardio", athlete.cardio], ["Power", athlete.power], ["Speed", athlete.speed]];
-  const hasScores = metrics.some(([, score]) => score !== null && score !== undefined && score !== "");
   const dateLabel = (value) => {
     if (!value) return language === "fa" ? "—" : "Not dated";
     const date = new Date(value);
@@ -495,11 +461,11 @@ function renderAthleteDashboard(report, athlete, assessments, bookings) {
       ? (language === "fa" ? "—" : "Not dated")
       : date.toLocaleString(language === "fa" ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
   };
-  const scoreCards = (entry, useStarterValues = false) => {
+  const scoreCards = (entry) => {
     const values = language === "fa"
       ? [["استقامت", entry.cardio], ["قدرت", entry.power], ["سرعت", entry.speed]]
       : [["Cardio", entry.cardio], ["Power", entry.power], ["Speed", entry.speed]];
-    return values.map(([label, score]) => `<div><span>${escapeHTML(label)}</span><strong>${score === null || score === undefined || score === "" ? (useStarterValues ? "50" : "—") : escapeHTML(score)}</strong></div>`).join("");
+    return values.map(([label, score]) => `<div><span>${escapeHTML(label)}</span><strong>${score === null || score === undefined || score === "" ? "—" : escapeHTML(score)}</strong></div>`).join("");
   };
   const history = assessments.length
     ? assessments.map((entry) => `<article class="assessment-entry">
@@ -507,7 +473,7 @@ function renderAthleteDashboard(report, athlete, assessments, bookings) {
         <div class="athlete-report-scores">${scoreCards(entry)}</div>
         ${entry.message ? `<div class="athlete-report-message"><strong>${escapeHTML(t("assessmentNote"))}</strong><p>${escapeHTML(entry.message)}</p></div>` : ""}
       </article>`).join("")
-    : `<p class="demo-note">${escapeHTML(t("noAssessments"))}</p>`;
+    : `<p class="helper-note">${escapeHTML(t("noAssessments"))}</p>`;
   const bookedSessions = bookings.length
     ? bookings.map((booking) => {
       const name = language === "fa" ? booking.nameFa : booking.nameEn;
@@ -522,7 +488,7 @@ function renderAthleteDashboard(report, athlete, assessments, bookings) {
     </div>
     <section class="dashboard-section" aria-labelledby="latest-results-title">
       <div class="athlete-report-title"><span id="latest-results-title">${escapeHTML(t("currentResults"))}</span><span>${escapeHTML(language === "fa" ? "خصوصی" : "PRIVATE")}</span></div>
-      ${hasScores ? `<div class="athlete-report-scores">${scoreCards(athlete, true)}</div>` : `<div class="athlete-report-scores">${scoreCards(athlete, true)}</div><p class="demo-note">${escapeHTML(t("starterStats"))}</p>`}
+      <div class="athlete-report-scores">${scoreCards(athlete)}</div>
       ${athlete.message ? `<div class="athlete-report-message"><strong>${escapeHTML(t("assessmentNote"))}</strong><p>${escapeHTML(athlete.message)}</p></div>` : ""}
     </section>
     <section class="dashboard-section" aria-labelledby="assessment-history-title">
@@ -535,39 +501,6 @@ function renderAthleteDashboard(report, athlete, assessments, bookings) {
     </section>`;
 }
 
-function openPaymentDialog(title, body, onConfirm, options = {}) {
-  const dialog = document.createElement("dialog");
-  const eyebrow = options.eyebrow || t("demoPaymentTitle");
-  const note = options.note || t("demoPaymentBody");
-  const confirmText = options.confirmText || t("confirmDemo");
-  dialog.className = "app-dialog payment-dialog";
-  dialog.innerHTML = `<button class="dialog-close" type="button" aria-label="${language === "fa" ? "بستن" : "Close"}">×</button>
-    <div class="dialog-content"><p class="eyebrow dialog-eyebrow">${escapeHTML(eyebrow)}</p><h2>${escapeHTML(title)}</h2><p class="dialog-help">${escapeHTML(body)}</p><p class="security-note">${escapeHTML(note)}</p><div class="payment-actions"><button class="button button-outline payment-cancel" type="button">${escapeHTML(t("cancel"))}</button><button class="button button-primary payment-confirm" type="button">${escapeHTML(confirmText)}</button></div></div>`;
-  document.body.append(dialog);
-  const finish = async (confirm) => {
-    if (confirm) {
-      const confirmButton = dialog.querySelector(".payment-confirm");
-      confirmButton.disabled = true;
-      try {
-        await onConfirm();
-      } catch (error) {
-        confirmButton.disabled = false;
-        showRequestError(error);
-        return;
-      }
-    }
-    dialog.close();
-    dialog.remove();
-  };
-  dialog.querySelector(".dialog-close").addEventListener("click", () => finish(false));
-  dialog.querySelector(".payment-cancel").addEventListener("click", () => finish(false));
-  dialog.querySelector(".payment-confirm").addEventListener("click", () => finish(true));
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) finish(false);
-  });
-  openDialog(dialog);
-}
-
 function renderAdmin() {
   const athletes = getAthletes();
   const select = document.getElementById("athlete-select");
@@ -577,7 +510,7 @@ function renderAdmin() {
   select.innerHTML = athletes.map((athlete) => `<option value="${escapeHTML(athlete.id)}">${escapeHTML(`${athlete.firstName} ${athlete.lastName}`)}</option>`).join("");
   select.value = athletes.some((athlete) => athlete.id === selectedId) ? selectedId : (athletes[0]?.id || "");
   if (!athletes.length) {
-    list.innerHTML = `<p class="demo-note">${escapeHTML(t("emptyAthletes"))}</p>`;
+    list.innerHTML = `<p class="helper-note">${escapeHTML(t("emptyAthletes"))}</p>`;
     document.getElementById("coach-form").classList.add("hidden");
   } else {
     document.getElementById("coach-form").classList.remove("hidden");
@@ -604,7 +537,7 @@ function renderAdmin() {
     const day = (item.days || []).map((value) => t(`weekday${value}`)).join(language === "fa" ? "، " : ", ");
     const active = Number(item.activeSubscriptions || 0);
     return `<div class="admin-class-row"><span>${escapeHTML(name)} <small>· ${escapeHTML(day)} · ${escapeHTML(item.time)} · ${Math.max(0, item.capacity - active)}/${item.capacity} ${escapeHTML(t("spots"))}</small></span><button type="button" data-remove-class="${escapeHTML(item.id)}">${escapeHTML(t("sessionRemoved"))}</button></div>`;
-  }).join("") : `<p class="demo-note">${escapeHTML(t("emptyClasses"))}</p>`;
+  }).join("") : `<p class="helper-note">${escapeHTML(t("emptyClasses"))}</p>`;
 }
 
 document.getElementById("language-toggle").addEventListener("click", () => {
@@ -737,12 +670,11 @@ document.getElementById("forgot-form").addEventListener("submit", async (event) 
   }
   pendingPhone = phone;
   try {
-    const result = await apiRequest("/api/auth/forgot-password", {
+    await apiRequest("/api/auth/forgot-password", {
       method: "POST",
       body: JSON.stringify({ phone }),
     });
     setProfileStep("reset");
-    showDemoCode("reset-demo-code", result.demoCode);
     showAuthFeedback(t("recoveryRequested"), false);
   } catch (error) {
     showAuthFeedback(error);
@@ -839,11 +771,12 @@ document.getElementById("class-grid").addEventListener("click", (event) => {
 
 const fightRounds = document.getElementById("fight-rounds");
 function updateFightTotal() {
-  document.getElementById("fight-total").textContent = `$${Number(fightRounds.value) * 5}`;
+  const count = new Intl.NumberFormat(language === "fa" ? "fa-IR" : "en-US").format(Number(fightRounds.value));
+  document.getElementById("fight-total").textContent = language === "fa" ? `${count} راند` : `${count} rounds`;
 }
 fightRounds.addEventListener("change", updateFightTotal);
 document.getElementById("fight-date").min = new Date().toISOString().slice(0, 10);
-document.getElementById("fight-form").addEventListener("submit", (event) => {
+document.getElementById("fight-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const formElement = event.currentTarget;
   const date = document.getElementById("fight-date").value;
@@ -853,7 +786,9 @@ document.getElementById("fight-form").addEventListener("submit", (event) => {
     showToast(t("dateRequired"), true);
     return;
   }
-  openPaymentDialog(`${t("bookingTitle")} · ${rounds} ${language === "fa" ? "راند" : "rounds"} · $${rounds * 5}`, `${date} · ${time} · ${rounds} × $5`, async () => {
+  const submitButton = formElement.querySelector(".fight-submit");
+  submitButton.disabled = true;
+  try {
     await apiRequest("/api/fight-bookings", {
       method: "POST",
       body: JSON.stringify({ date, time, rounds }),
@@ -861,7 +796,11 @@ document.getElementById("fight-form").addEventListener("submit", (event) => {
     showToast(t("fightBooked"));
     formElement.reset();
     updateFightTotal();
-  });
+  } catch (error) {
+    showRequestError(error);
+  } finally {
+    submitButton.disabled = false;
+  }
 });
 
 document.querySelectorAll("[data-admin-tab]").forEach((button) => button.addEventListener("click", () => {
