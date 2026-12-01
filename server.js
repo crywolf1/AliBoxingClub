@@ -235,7 +235,14 @@ async function sendSmsIrVerification(mobile, code) {
       }),
       signal: AbortSignal.timeout(10_000),
     });
-  } catch {
+  } catch (error) {
+    const cause = error && typeof error === "object" && "cause" in error ? error.cause : null;
+    console.error("SMS.ir verification request could not be reached", {
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      causeCode: cause && typeof cause === "object" && "code" in cause ? cause.code : null,
+      causeName: cause instanceof Error ? cause.name : null,
+      timedOut: error?.name === "TimeoutError" || cause?.name === "TimeoutError",
+    });
     throw Object.assign(new Error("The SMS provider could not be reached. Please try again later."), { status: 502 });
   }
 
