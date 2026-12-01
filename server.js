@@ -754,6 +754,16 @@ async function handleApi(request, response, db) {
       });
       return;
     }
+    const activeChallenge = await db.collection("auth_challenges").findOne({
+      phone,
+      purpose: "registration",
+      deliveryFailed: { $ne: true },
+      expiresAt: { $gt: new Date() },
+    });
+    if (activeChallenge) {
+      sendJson(response, 202, { sent: true, resumed: true });
+      return;
+    }
     const code = await issuePhoneChallenge(db, phone, "registration");
     try {
       await sendSmsIrVerification(smsIrMobile(phone), code);
