@@ -1,7 +1,6 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
-const dns = require("node:dns");
 const { promisify } = require("node:util");
 const {
   createHash,
@@ -11,19 +10,13 @@ const {
   scrypt: scryptCallback,
   timingSafeEqual,
 } = require("node:crypto");
-const { MongoClient } = require("mongodb");
-
-const mongoDnsServers = process.env.MONGODB_DNS_SERVERS
-  ?.split(",")
-  .map((server) => server.trim())
-  .filter(Boolean);
-if (mongoDnsServers?.length) dns.setServers(mongoDnsServers);
+const { PostgresDatabase } = require("./postgres-store");
 
 const scrypt = promisify(scryptCallback);
 const port = Number(process.env.PORT || 3000);
 const host = process.env.NODE_ENV === "production" ? "0.0.0.0" : (process.env.HOST || "127.0.0.1");
-const mongoUri = process.env.MONGODB_URI;
-const databaseName = process.env.MONGODB_DATABASE || "ring_boxing";
+const databaseUrl = process.env.DATABASE_URL;
+const databaseName = process.env.PG_DATABASE_NAME || "ring_boxing";
 const sessionCookie = "ring_session";
 const coachSessionCookie = "ring_coach_session";
 const coachLoginFailures = new Map();
@@ -467,55 +460,6 @@ async function handleApi(request, response, db) {
     return;
   }
 
-  if (request.method === "POST" && pathname === "/api/coach/login") {
-    const body = await readJson(request);
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      sendJson(response, 422, { error: "Invalid sign-in request." });
-      return;
-    }
-    const now = Date.now();
-    for (const [address, failures] of coachLoginFailures) {
-      if (failures.expiresAt <= now) coachLoginFailures.delete(address);
-    }
-    const address = request.socket.remoteAddress || "unknown";
-    let failures = coachLoginFailures.get(address);
-    if (!failures || failures.expiresAt <= now) {
-      failures = { count: 0, expiresAt: now + coachLoginWindowMs };
-      coachLoginFailures.set(address, failures);
-    }
-    if (failures.count >= coachLoginFailureLimit) {
-      sendJson(response, 429, { error: "Too many sign-in attempts. Wait 10 minutes and try again." });
-      return;
-    }
-    const phone = normalizePhone(body.phone);
-    if (!phone || typeof body.password !== "string" || body.password.length > 128) {
-      failures.count += 1;
-      sendJson(response, 401, { error: "The phone number or password is incorrect." });
-      return;
-    }
-    const coachAccount = await db.collection("coach_accounts").findOne({
-      _id: "ali",
-      phoneNormalized: phone,
-      role: "coach",
-    });
-    if (!coachAccount || !await verifyPassword(body.password, coachAccount.passwordSalt, coachAccount.passwordHash)) {
-      failures.count += 1;
-      sendJson(response, 401, { error: "The phone number or password is incorrect." });
-      return;
-    }
-    coachLoginFailures.delete(address);
-    const token = randomBytes(32).toString("base64url");
-    await db.collection("coach_sessions").insertOne({
-      tokenHash: hashValue(token),
-      coachName: "Ali",
-      createdAt: new Date(),
-      expiresAt: new Date(Date.now() + sessionLifetimeMs),
-    });
-    setCoachSessionCookie(response, token);
-    sendJson(response, 200, { coach: { name: "Ali", phone: coachAccount.phone } });
-    return;
-  }
-
   if (request.method === "GET" && pathname === "/api/coach/session") {
     const coach = await getCoachSession(request, db);
     const account = coach ? await db.collection("coach_accounts").findOne({ _id: "ali" }, { projection: { phone: 1 } }) : null;
@@ -758,6 +702,13 @@ async function handleApi(request, response, db) {
       sendJson(response, 422, { error: "Enter a valid phone number containing 8 to 15 digits." });
       return;
     }
+    if (await db.collection("coach_accounts").findOne({ phoneNormalized: phone, role: "coach" })) {
+      sendJson(response, 409, {
+        code: "COACH_ACCOUNT_EXISTS",
+        error: "This phone number belongs to the coach account. Sign in with your password instead.",
+      });
+      return;
+    }
     if (await athletes.findOne({ phoneNormalized: phone })) {
       sendJson(response, 409, {
         code: "ATHLETE_PHONE_EXISTS",
@@ -875,6 +826,48 @@ async function handleApi(request, response, db) {
   if (request.method === "POST" && pathname === "/api/auth/login") {
     const body = await readJson(request);
     const phone = normalizePhone(body.phone);
+    const coachAccount = phone ? await db.collection("coach_accounts").findOne({
+      phoneNormalized: phone,
+      role: "coach",
+    }) : null;
+    if (coachAccount) {
+      const now = Date.now();
+      for (const [address, failures] of coachLoginFailures) {
+        if (failures.expiresAt <= now) coachLoginFailures.delete(address);
+      }
+      const address = request.socket.remoteAddress || "unknown";
+      let failures = coachLoginFailures.get(address);
+      if (!failures || failures.expiresAt <= now) {
+        failures = { count: 0, expiresAt: now + coachLoginWindowMs };
+        coachLoginFailures.set(address, failures);
+      }
+      if (failures.count >= coachLoginFailureLimit) {
+        sendJson(response, 429, { error: "Too many sign-in attempts. Wait 10 minutes and try again." });
+        return;
+      }
+      const validPassword = typeof body.password === "string"
+        && body.password.length <= 128
+        && await verifyPassword(body.password, coachAccount.passwordSalt, coachAccount.passwordHash);
+      if (!validPassword) {
+        failures.count += 1;
+        sendJson(response, 401, {
+          code: "INVALID_CREDENTIALS",
+          error: "The phone number or password is incorrect.",
+        });
+        return;
+      }
+      coachLoginFailures.delete(address);
+      const token = randomBytes(32).toString("base64url");
+      await db.collection("coach_sessions").insertOne({
+        tokenHash: hashValue(token),
+        coachName: "Ali",
+        createdAt: new Date(),
+        expiresAt: new Date(Date.now() + sessionLifetimeMs),
+      });
+      setCoachSessionCookie(response, token);
+      sendJson(response, 200, { role: "coach", coach: { name: "Ali", phone: coachAccount.phone } });
+      return;
+    }
     const athlete = phone ? await athletes.findOne({ phoneNormalized: phone }) : null;
     const validPassword = athlete
       ? await verifyPassword(String(body.password || ""), athlete.passwordSalt, athlete.passwordHash)
@@ -887,7 +880,7 @@ async function handleApi(request, response, db) {
       return;
     }
     await createSession(request, response, db, athlete._id);
-    sendJson(response, 200, { athlete: cleanAthlete(athlete) });
+    sendJson(response, 200, { role: "athlete", athlete: cleanAthlete(athlete) });
     return;
   }
 
@@ -1461,13 +1454,12 @@ async function initializeDatabase(db) {
 }
 
 async function start() {
-  if (!mongoUri) {
-    throw new Error("MONGODB_URI is missing. Copy .env.example to .env and set your MongoDB connection string.");
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is missing. Copy .env.example to .env and set your PostgreSQL connection string.");
   }
 
-  const client = new MongoClient(mongoUri, { serverSelectionTimeoutMS: 5000 });
-  await client.connect();
-  const db = client.db(databaseName);
+  const db = new PostgresDatabase(databaseUrl);
+  await db.initialize();
   await initializeDatabase(db);
 
   const server = http.createServer((request, response) => {
@@ -1485,12 +1477,12 @@ async function start() {
 
   server.listen(port, host, () => {
     console.log(`Ali Boxing Club is listening on ${host}:${port}`);
-    console.log(`MongoDB database: ${databaseName}`);
+    console.log(`PostgreSQL database: ${databaseName}`);
   });
 
   const shutdown = async () => {
     server.close();
-    await client.close();
+    await db.close();
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);
@@ -1499,17 +1491,14 @@ async function start() {
 let vercelDbPromise;
 
 async function getVercelDatabase() {
-  if (!mongoUri) {
-    throw new Error("MONGODB_URI is not configured.");
+  if (!databaseUrl) {
+    throw new Error("DATABASE_URL is not configured.");
   }
   if (!vercelDbPromise) {
-    const client = new MongoClient(mongoUri, { serverSelectionTimeoutMS: 5000 });
-    vercelDbPromise = client.connect()
-      .then(async () => {
-        const db = client.db(databaseName);
-        await initializeDatabase(db);
-        return db;
-      })
+    const db = new PostgresDatabase(databaseUrl);
+    vercelDbPromise = db.initialize()
+      .then(() => initializeDatabase(db))
+      .then(() => db)
       .catch((error) => {
         vercelDbPromise = null;
         throw error;

@@ -144,7 +144,6 @@ async function coachRequest(url, options = {}) {
 }
 
 function showCoachWorkspace() {
-  byId("coach-login-panel").classList.add("hidden");
   byId("coach-workspace").classList.remove("hidden");
   byId("coach-logout").classList.remove("hidden");
 }
@@ -373,9 +372,8 @@ async function loadAthletes() {
     renderAthleteList();
   } catch (error) {
     if (error.status === 401) {
-      byId("coach-workspace").classList.add("hidden");
-      byId("coach-login-panel").classList.remove("hidden");
-      byId("coach-logout").classList.add("hidden");
+      window.location.replace("/?signin=1");
+      return;
     }
     byId("athlete-list-feedback").textContent = error.message || t("loadError");
   }
@@ -429,41 +427,10 @@ byId("coach-assessment-form").querySelectorAll(".coach-score-grid select").forEa
   select.addEventListener("change", () => updateScoreSelect(select));
 });
 
-byId("coach-login-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const formElement = event.currentTarget;
-  const feedback = byId("coach-login-feedback");
-  const button = formElement.querySelector("button[type=submit]");
-  feedback.textContent = "";
-  button.disabled = true;
-  try {
-    await coachRequest("/api/coach/login", {
-      method: "POST",
-      body: JSON.stringify({
-        phone: byId("coach-phone").value,
-        password: byId("coach-password").value,
-      }),
-    });
-    formElement.reset();
-    showCoachWorkspace();
-    await loadAthletes();
-  } catch (error) {
-    feedback.textContent = error.message || t("loginError");
-  } finally {
-    button.disabled = false;
-  }
-});
-
 byId("coach-logout").addEventListener("click", async () => {
   try {
     await coachRequest("/api/coach/logout", { method: "POST", body: "{}" });
-    athletes = [];
-    selectedAthleteId = null;
-    revenueReports.clear();
-    updateRevenueStat();
-    byId("coach-workspace").classList.add("hidden");
-    byId("coach-login-panel").classList.remove("hidden");
-    byId("coach-logout").classList.add("hidden");
+    window.location.assign("/");
   } catch (error) {
     window.alert(error.message || t("logoutError"));
   }
@@ -535,8 +502,8 @@ coachRequest("/api/coach/session")
     if (coach) {
       showCoachWorkspace();
       await loadAthletes();
+    } else {
+      window.location.replace("/?signin=1");
     }
   })
-  .catch((error) => {
-    byId("coach-login-feedback").textContent = error.message || t("loginError");
-  });
+  .catch(() => window.location.replace("/?signin=1"));

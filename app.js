@@ -19,6 +19,7 @@ const translations = {
     assessmentDate: "تاریخ ارزیابی",
     dashboardLoadError: "بارگذاری داشبورد انجام نشد.",
     phoneExists: "برای این شماره قبلاً پروفایل ساخته شده و ثبت دوباره مسدود است. برای دسترسی یا اصلاح پروفایل قبلی با مربی تماس بگیرید.",
+    coachAccountExists: "این شماره متعلق به حساب مربی است. برای ورود، شماره و رمز عبور را در بخش ورود وارد کنید.",
     invalidCredentials: "شماره موبایل یا رمز عبور اشتباه است.",
     invalidResetCode: "کد بازیابی نادرست یا منقضی شده است.",
     slowDown: "لطفاً کمی صبر کن و دوباره تلاش کن.",
@@ -90,6 +91,7 @@ const translations = {
     assessmentDate: "Assessment date",
     dashboardLoadError: "Could not load your dashboard.",
     phoneExists: "A profile already exists for this phone number, so duplicate registration is blocked. Contact the coach to access or update the existing profile.",
+    coachAccountExists: "This phone number belongs to the coach account. Sign in with your phone number and password instead.",
     invalidCredentials: "Phone number or password is incorrect.",
     invalidResetCode: "The verification code is invalid or expired.",
     slowDown: "Please wait a moment before trying again.",
@@ -433,11 +435,6 @@ function normalizePhoneInput(value) {
   return /^\+?\d{8,15}$/.test(phone) ? phone : null;
 }
 
-function isCoachPhone(phone) {
-  const digits = String(phone || "").replace(/\D/g, "");
-  return digits === "09386211388" || digits === "989386211388";
-}
-
 function authenticate(athlete) {
   currentProfile = athlete;
   saveStorage(STORAGE_KEYS.profile, athlete.id);
@@ -608,10 +605,6 @@ document.getElementById("phone-form").addEventListener("submit", async (event) =
     showToast(language === "fa" ? "شماره تلفن معتبر وارد کنید." : "Enter a valid phone number.", true);
     return;
   }
-  if (isCoachPhone(phone)) {
-    window.location.assign("/coach.html");
-    return;
-  }
   phoneInput.value = phone;
   pendingPhone = phone;
   const releaseSubmit = setAuthFormLoading(event.currentTarget, t("sendingCode"));
@@ -625,6 +618,12 @@ document.getElementById("phone-form").addEventListener("submit", async (event) =
     document.getElementById("code-input").focus();
     showToast(t(result.resumed ? "codeResumed" : "codeSent"));
   } catch (error) {
+    if (error.code === "COACH_ACCOUNT_EXISTS") {
+      document.getElementById("login-phone").value = phone;
+      setProfileStep("login");
+      showAuthFeedback(t("coachAccountExists"), false);
+      return;
+    }
     if (error.status === 409 && error.code === "ATHLETE_PHONE_EXISTS") {
       document.getElementById("login-phone").value = phone;
       setProfileStep("login");
@@ -664,23 +663,6 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
     showAuthFeedback(language === "fa" ? "شماره موبایل معتبر وارد کن." : "Enter a valid phone number.");
     return;
   }
-  if (isCoachPhone(phone)) {
-    const password = String(form.get("password") || "");
-    const releaseSubmit = setAuthFormLoading(formElement, t("signingIn"));
-    if (!releaseSubmit) return;
-    try {
-      await apiRequest("/api/coach/login", {
-        method: "POST",
-        body: JSON.stringify({ phone, password }),
-      });
-      window.location.assign("/coach.html");
-    } catch (error) {
-      showAuthFeedback(error);
-    } finally {
-      releaseSubmit();
-    }
-    return;
-  }
   const releaseSubmit = setAuthFormLoading(formElement, t("signingIn"));
   if (!releaseSubmit) return;
   try {
@@ -688,7 +670,11 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
       method: "POST",
       body: JSON.stringify({ phone, password: String(form.get("password") || "") }),
     });
-    authenticate(result.athlete);
+    if (result.role === "coach") {
+      window.location.assign("/coach.html");
+    } else {
+      authenticate(result.athlete);
+    }
   } catch (error) {
     showAuthFeedback(error);
   } finally {
