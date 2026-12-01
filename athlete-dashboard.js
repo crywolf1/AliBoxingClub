@@ -8,6 +8,9 @@ const translations = {
     kg: "کیلوگرم",
     cm: "سانتی‌متر",
     bmi: "وضعیت وزن",
+    overallRating: "امتیاز کلی",
+    overallPending: "در انتظار ارزیابی مربی",
+    overallBasedOn: "بر اساس {count} مهارت",
     bmiUnderweight: "کم‌وزن",
     bmiNormal: "وزن طبیعی",
     bmiOverweight: "اضافه‌وزن",
@@ -61,6 +64,9 @@ const translations = {
     kg: "kg",
     cm: "cm",
     bmi: "Weight status",
+    overallRating: "Overall rating",
+    overallPending: "Awaiting coach assessment",
+    overallBasedOn: "Based on {count} stats",
     bmiUnderweight: "Underweight",
     bmiNormal: "Normal weight",
     bmiOverweight: "Overweight",
@@ -188,6 +194,27 @@ function renderPerformance(athlete, latest, previous, trainingProgress) {
   }).join("");
 }
 
+function renderOverallRating(athlete, latest) {
+  const scores = scoreKeys
+    .map((key) => scoreValue(athlete[key]) ?? scoreValue(latest?.[key]))
+    .filter((score) => score !== null);
+  const value = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
+  const formatted = value === null
+    ? text("noScore")
+    : new Intl.NumberFormat(language === "fa" ? "fa-IR" : "en-US").format(value);
+  const ring = document.getElementById("overall-rating-ring");
+  document.getElementById("overall-rating-value").textContent = formatted;
+  document.getElementById("overall-rating-caption").textContent = scores.length
+    ? text("overallBasedOn").replace("{count}", new Intl.NumberFormat(language === "fa" ? "fa-IR" : "en-US").format(scores.length))
+    : text("overallPending");
+  ring.style.setProperty("--rating-progress", `${value ?? 0}%`);
+  ring.style.setProperty("--rating-midpoint", `${(value ?? 0) / 2}%`);
+  ring.classList.toggle("is-pending", value === null);
+  ring.parentElement.setAttribute("aria-label", value === null
+    ? text("overallPending")
+    : `${text("overallRating")}: ${formatted} / 100`);
+}
+
 function renderBmi(athlete) {
   const weight = Number(athlete.weight);
   const height = Number(athlete.height) / 100;
@@ -302,6 +329,7 @@ function renderDashboard({ athlete, assessments, trainingProgress, subscriptions
     ? "آمار بوکس و راهنمای تمرین، همه در یک نگاه."
     : "Your boxing stats and coaching guidance, at a glance.";
   renderPerformance(athlete, latest, previous, trainingProgress);
+  renderOverallRating(athlete, latest);
   renderSubscription(latestSubscription);
   renderGuidance(athlete, latest);
   renderHistory(assessments);

@@ -144,19 +144,37 @@
 
         <div class="dashboard-layout">
           <div class="dashboard-main-column">
-            <section class="dashboard-panel bmi-panel" aria-labelledby="bmi-title">
-              <div class="bmi-heading">
-                <p class="eyebrow" data-fa="تناسب اندام" data-en="FITNESS">تناسب اندام</p>
-                <h2 id="bmi-title" data-fa="وضعیت وزن" data-en="Weight status">وضعیت وزن</h2>
-              </div>
-              <div class="bmi-score">
-                <strong id="bmi-value">—</strong>
-              </div>
-              <div class="bmi-result-copy">
-                <strong id="bmi-category">—</strong>
-                <p class="bmi-advice" id="bmi-advice"></p>
-              </div>
-            </section>
+            <div class="weight-rating-grid">
+              <section class="dashboard-panel bmi-panel" aria-labelledby="bmi-title">
+                <div class="bmi-heading">
+                  <p class="eyebrow" data-fa="تناسب اندام" data-en="FITNESS">تناسب اندام</p>
+                  <h2 id="bmi-title" data-fa="وضعیت وزن" data-en="Weight status">وضعیت وزن</h2>
+                </div>
+                <div class="bmi-score">
+                  <strong id="bmi-value">—</strong>
+                </div>
+                <div class="bmi-result-copy">
+                  <strong id="bmi-category">—</strong>
+                  <p class="bmi-advice" id="bmi-advice"></p>
+                </div>
+              </section>
+              <section class="dashboard-panel overall-rating-card" aria-labelledby="overall-rating-title">
+                <div class="overall-rating-heading">
+                  <p class="eyebrow" data-fa="ارزیابی مربی" data-en="COACH ASSESSMENT">ارزیابی مربی</p>
+                  <h2 id="overall-rating-title" data-fa="امتیاز کلی" data-en="Overall rating">امتیاز کلی</h2>
+                </div>
+                <div class="overall-rating" role="img" aria-label="امتیاز کلی">
+                  <div class="overall-rating-ring" id="overall-rating-ring" style="--rating-progress: 0%; --rating-midpoint: 0%">
+                    <span><strong id="overall-rating-value">—</strong><small>/100</small></span>
+                  </div>
+                  <div class="overall-rating-copy">
+                    <strong data-fa="میانگین مهارت‌ها" data-en="Skills average">میانگین مهارت‌ها</strong>
+                    <small id="overall-rating-caption" data-fa="در انتظار ارزیابی مربی" data-en="Awaiting coach assessment">در انتظار ارزیابی مربی</small>
+                  </div>
+                </div>
+                <p class="overall-rating-note" data-fa="میانگین امتیازهای بوکس ثبت‌شده توسط مربی" data-en="Average of boxing scores entered by your coach">میانگین امتیازهای بوکس ثبت‌شده توسط مربی</p>
+              </section>
+            </div>
             <section class="dashboard-panel" aria-labelledby="stats-title">
               <div class="dashboard-panel-heading">
                 <div>

@@ -285,6 +285,23 @@ input[type="date"], input[type="time"] { color-scheme: dark; }
 .bmi-panel::before { position: absolute; top: 0; right: 18px; left: 18px; height: 2px; background: linear-gradient(90deg, transparent, #78a887, transparent); content: ""; opacity: .8; }
 .bmi-heading { grid-column: 1 / -1; }
 .bmi-heading h2 { margin: 3px 0 0; color: #f2f5f1; font-size: 19px; letter-spacing: -.2px; }
+.weight-rating-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: stretch; gap: 14px; }
+.weight-rating-grid .dashboard-panel.bmi-panel { width: 100%; justify-self: stretch; }
+.overall-rating-card { position: relative; display: flex; min-height: 190px; flex-direction: column; justify-content: space-between; overflow: hidden; border-color: rgba(199,65,67,.24); background: radial-gradient(ellipse at 100% 0%, rgba(114,30,32,.19), transparent 47%), linear-gradient(145deg, #171616, #0d0e0e 75%); }
+.overall-rating-card::before { position: absolute; inset: 0 18px auto; height: 2px; background: linear-gradient(90deg, transparent, #cb4145, #4e997b, #5992bd, transparent); content: ""; }
+.overall-rating-heading .eyebrow { margin-bottom: 4px; color: #d55354; }
+.overall-rating-heading h2 { margin: 0; color: #f4f3f0; font-size: 19px; }
+.overall-rating { display: flex; align-items: center; gap: 13px; min-width: 0; margin-block: 16px 10px; }
+.overall-rating-ring { position: relative; display: grid; width: 82px; height: 82px; flex: 0 0 82px; place-items: center; border-radius: 50%; background: conic-gradient(from -90deg, #59a9e8 0%, #50c58b var(--rating-midpoint), #d74e52 var(--rating-progress), rgba(255,255,255,.1) var(--rating-progress) 100%); box-shadow: 0 0 22px rgba(68,145,179,.1); }
+.overall-rating-ring::before { position: absolute; inset: 6px; border: 1px solid rgba(255,255,255,.08); border-radius: inherit; background: #111212; content: ""; }
+.overall-rating-ring > span { position: relative; display: flex; align-items: baseline; gap: 1px; direction: ltr; }
+.overall-rating-ring strong { color: #f3f1ed; font-family: "DM Sans",sans-serif; font-size: 20px; line-height: 1; }
+.overall-rating-ring small { color: #aaa8a3; font-family: "DM Sans",sans-serif; font-size: 8px; }
+.overall-rating-ring.is-pending { opacity: .56; box-shadow: none; }
+.overall-rating-copy { display: grid; gap: 3px; }
+.overall-rating-copy > strong { color: #f0efeb; font-size: 12px; }
+.overall-rating-copy > small { max-width: 130px; color: #a7a6a1; font-size: 9px; line-height: 1.6; }
+.overall-rating-note { margin: 0; color: #888985; font-size: 9px; line-height: 1.6; }
 .bmi-result-copy { display: grid; align-content: center; gap: 7px; min-width: 0; }
 .bmi-result-copy > strong { color: #c6dec9; font-size: 16px; line-height: 1.5; }
 .bmi-advice { margin: 0; color: #c0ccc2; font-size: 12px; line-height: 1.8; }
@@ -433,10 +450,23 @@ html[dir="ltr"] .fight-total strong { align-self: flex-start; }
 @media (max-width: 620px) {
   .ticker-track { font-size: 9px; letter-spacing: .7px; animation-duration: 34s; }
   .ticker-group { justify-content: flex-start; gap: 10px; padding-inline: 14px; }
-  .dashboard-panel.bmi-panel { grid-template-columns: 82px minmax(0, 1fr); gap: 12px; width: 100%; padding: 16px; text-align: start; }
-  .bmi-score { width: 78px; height: 78px; }
-  .bmi-result-copy > strong { font-size: 14px; }
-  .bmi-advice { font-size: 11px; }
+  .weight-rating-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .dashboard-panel.bmi-panel { grid-template-columns: 60px minmax(0, 1fr); gap: 8px 9px; width: 100%; min-width: 0; align-content: start; padding: 13px; text-align: start; }
+  .bmi-heading h2, .overall-rating-heading h2 { font-size: 14px; line-height: 1.45; }
+  .bmi-heading .eyebrow, .overall-rating-heading .eyebrow { font-size: 8px; letter-spacing: .6px; }
+  .bmi-score { width: 60px; height: 60px; border-radius: 15px; }
+  .bmi-score strong { font-size: 21px; }
+  .bmi-result-copy { gap: 4px; }
+  .bmi-result-copy > strong { font-size: 12px; }
+  .bmi-advice { font-size: 9px; line-height: 1.5; }
+  .overall-rating-card { min-height: 0; min-width: 0; padding: 13px; }
+  .overall-rating { gap: 7px; margin-block: 12px 8px; }
+  .overall-rating-ring { width: 58px; height: 58px; flex-basis: 58px; }
+  .overall-rating-ring::before { inset: 5px; }
+  .overall-rating-ring strong { font-size: 16px; }
+  .overall-rating-copy > strong { font-size: 10px; }
+  .overall-rating-copy > small { font-size: 8px; }
+  .overall-rating-note { font-size: 8px; }
   .section-wrap { width: calc(100% - 36px); }
   .booking-main { width: calc(100% - 36px); padding: 42px 0 58px; }
   .booking-plans { grid-template-columns: 1fr; gap: 12px; }
@@ -1530,6 +1560,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
   color: #f0d8d4;
 }
 .athlete-page .bmi-score strong { color: #fff3ef; }
+.athlete-page .dashboard-panel.overall-rating-card { border-color: rgba(205,62,63,.24); background: radial-gradient(ellipse at 100% 0%, rgba(114,30,32,.2), transparent 47%), linear-gradient(145deg, #171515, #0d0e0e 76%); }
 .athlete-page .bmi-result-copy > strong { color: #9fbea3; }
 .athlete-page .performance-card.rating-99 {
   border-top-color: #d64243;
@@ -1648,4 +1679,14 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
   #profile-dialog .dialog-content h2 { font-size: 24px; }
   #profile-dialog > #auth-feedback { margin: 17px 23px 0; }
 }
+
+/* Keep athlete dashboard headings crisp white; reserve red for accents. */
+.athlete-page .dashboard-hero h1 em,
+.athlete-page .coach-guidance-card h3,
+.athlete-page .dashboard-panel[aria-labelledby="coach-plan-title"] .coach-guidance-card h3 { color: #f4f4f0; }
+.athlete-page .dashboard-panel[aria-labelledby] .eyebrow,
+.athlete-page .dashboard-hero .eyebrow,
+.athlete-page .bmi-heading .eyebrow,
+.athlete-page .dashboard-growth-note .eyebrow,
+.athlete-page .overall-rating-heading .eyebrow { color: #f4f4f0; }
 

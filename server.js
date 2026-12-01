@@ -1,6 +1,7 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const dns = require("node:dns");
 const { promisify } = require("node:util");
 const {
   createHash,
@@ -11,6 +12,12 @@ const {
   timingSafeEqual,
 } = require("node:crypto");
 const { MongoClient } = require("mongodb");
+
+const mongoDnsServers = process.env.MONGODB_DNS_SERVERS
+  ?.split(",")
+  .map((server) => server.trim())
+  .filter(Boolean);
+if (mongoDnsServers?.length) dns.setServers(mongoDnsServers);
 
 const scrypt = promisify(scryptCallback);
 const port = Number(process.env.PORT || 3000);
