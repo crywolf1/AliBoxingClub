@@ -164,12 +164,23 @@ h1 em, h2 em { color: var(--accent); font-style: normal; }
 .score-card-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 18px; border-bottom: 1px solid var(--line); color: #9da69a; font-family: "DM Sans",var(--font); font-size: 9px; font-weight: 700; letter-spacing: 1.1px; }
 .private-tag { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 8px; }
 .private-tag span:first-child { font-size: 6px; }
-.athlete-avatar { display: grid; width: 43px; height: 43px; place-items: center; border-radius: 50%; background: #35353b; color: var(--accent); font-size: 16px; }
-.assessment-card-intro { margin: 22px 0 18px; color: var(--muted); font-size: 12px; line-height: 1.9; }
-.assessment-feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.assessment-feature-grid span { display: flex; align-items: center; gap: 9px; padding: 12px; border: 1px solid var(--line); background: rgba(12, 17, 14, .35); color: #e1e7e1; font-size: 11px; }
-.assessment-feature-grid span::before { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px rgba(120, 150, 138, .38); content: ""; }
-.assessment-card-footer { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); color: #a9b4ab; font-size: 10px; line-height: 1.8; }
+.assessment-card { position: relative; overflow: hidden; border-color: rgba(132, 156, 142, .38); border-radius: 18px; background: radial-gradient(ellipse at 100% 0%, rgba(85, 120, 98, .16), transparent 42%), linear-gradient(145deg, #202723, #171c19 72%); }
+.assessment-card::after { position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, transparent, rgba(151, 190, 160, .75), transparent); content: ""; }
+.assessment-card .score-card-top { padding-bottom: 15px; color: #c0c9c1; }
+.sample-athlete { display: flex; align-items: center; gap: 11px; padding: 19px 0 12px; }
+.athlete-avatar { display: grid; width: 43px; height: 43px; place-items: center; border: 1px solid rgba(151, 190, 160, .3); border-radius: 50%; background: linear-gradient(145deg, #344139, #252d28); color: #c3dbc8; font-size: 16px; }
+.sample-athlete > div:nth-child(2) { display: grid; gap: 3px; }
+.sample-athlete strong { color: #f0f1ed; font-size: 12px; }
+.sample-athlete small { color: #a4ada6; font-size: 9px; }
+.sample-score { margin-inline-start: auto; color: #d4e4d6; font-family: "DM Sans",sans-serif; font-size: 28px; font-weight: 700; }
+.sample-score small { color: #9ba79e; font-size: 11px; }
+.assessment-card .metric-row { grid-template-columns: 94px minmax(35px, 1fr) 25px; margin-block: 12px; }
+.assessment-card .metric-track { height: 5px; border-radius: 99px; background: #303833; }
+.assessment-card .metric-track span { border-radius: inherit; background: linear-gradient(90deg, #739b7d, #b2cab4); }
+.assessment-card .metric-row > strong { color: #c1d8c5; }
+.assessment-card .coach-message { margin-top: 19px; border: 1px solid rgba(133, 156, 139, .16); border-right: 2px solid #8cab92; border-radius: 10px; background: rgba(117, 145, 123, .09); }
+.assessment-card .coach-dot { background: #354139; color: #c1d8c5; }
+.assessment-card-footer { margin: 14px 0 0; padding-top: 13px; border-top: 1px solid rgba(170, 187, 173, .14); color: #9da79f; font-size: 10px; line-height: 1.8; }
 .metric-row { display: grid; grid-template-columns: 105px 1fr 25px; align-items: center; gap: 10px; margin-block: 14px; font-size: 10px; }
 .metric-row > span { color: #c4c9c1; }.metric-row > strong { color: var(--accent); direction: ltr; font-family: "DM Sans",sans-serif; font-size: 11px; }
 .metric-track { height: 4px; overflow: hidden; background: #292a31; }.metric-track span { display: block; width: var(--score); height: 100%; background: linear-gradient(90deg, var(--accent), var(--blue)); }
