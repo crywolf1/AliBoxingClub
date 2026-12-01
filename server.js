@@ -215,9 +215,17 @@ async function issuePhoneChallenge(db, phone, purpose) {
   return code;
 }
 
-async function sendSmsIrVerification(mobile, code) {
+async function sendSmsIrVerification(mobile, code, purpose = "registration") {
   const apiKey = process.env.SMS_IR_API_KEY;
-  const templateId = Number(process.env.SMS_IR_TEMPLATE_ID);
+  const isPasswordReset = purpose === "password-reset";
+  const templateId = Number(isPasswordReset
+    ? process.env.SMS_IR_Reset_Password_TEMPLATE_ID
+      || process.env.SMS_IR_PASSWORD_RESET_TEMPLATE_ID
+      || process.env.SMS_IR_TEMPLATE_ID
+    : process.env.SMS_IR_TEMPLATE_ID);
+  const codeParameter = isPasswordReset
+    ? process.env.SMS_IR_PASSWORD_RESET_CODE_PARAMETER || process.env.SMS_IR_CODE_PARAMETER || "Code"
+    : process.env.SMS_IR_CODE_PARAMETER || "Code";
   if (!apiKey || !Number.isInteger(templateId) || templateId <= 0) {
     throw Object.assign(new Error("Phone verification SMS is not configured."), { status: 503 });
   }
@@ -234,7 +242,7 @@ async function sendSmsIrVerification(mobile, code) {
       body: JSON.stringify({
         mobile,
         templateId,
-        parameters: [{ name: process.env.SMS_IR_CODE_PARAMETER || "Code", value: code }],
+        parameters: [{ name: codeParameter, value: code }],
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -916,7 +924,7 @@ async function handleApi(request, response, db) {
           throw error;
         }
         try {
-          await sendSmsIrVerification(smsIrMobile(phone), code);
+          await sendSmsIrVerification(smsIrMobile(phone), code, "password-reset");
         } catch (error) {
           await db.collection("auth_challenges").updateOne(
             { phone, purpose: "password-reset", codeHash: hashValue(code) },

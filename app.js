@@ -6,6 +6,9 @@ const translations = {
   fa: {
     registered: "پروفایل با موفقیت ذخیره شد.",
     savingProfile: "در حال ذخیره پروفایل…",
+    sendingCode: "در حال ارسال کد…",
+    signingIn: "در حال ورود…",
+    requestingReset: "در حال درخواست کد…",
     openDashboard: "داشبورد من",
     currentResults: "آخرین نتیجه",
     assessmentHistory: "تاریخچه ارزیابی‌ها",
@@ -23,7 +26,7 @@ const translations = {
     invalidCode: "کد واردشده درست یا معتبر نیست. پیامک را بررسی کن و دوباره تلاش کن.",
     codeSent: "کد تأیید به تلفن همراه شما ارسال شد.",
     codeResumed: "کد قبلی هنوز معتبر است؛ همان کد پیامک‌شده را وارد کن.",
-    recoveryRequested: "اگر این شماره در حسابی ثبت شده باشد، کد بازیابی برای آن پیامک می‌شود.",
+    recoveryRequested: "اگر در ۱۵ دقیقه گذشته کدی گرفته‌ای، همان را وارد کن؛ در غیر این صورت، در صورت وجود حساب، کد پیامکی ارسال می‌شود.",
     profileSaved: "پروفایلت ذخیره شد. امتیاز و پیام مربی بعد از ارزیابی در همین بخش قابل مشاهده خواهد بود.",
     classFull: "ظرفیت این کلاس تکمیل شده است.",
     chooseThreeDays: "برای هر کلاس دقیقاً سه روز تمرین در هفته انتخاب کن.",
@@ -74,6 +77,9 @@ const translations = {
   en: {
     registered: "Profile saved successfully.",
     savingProfile: "Saving your profile…",
+    sendingCode: "Sending code…",
+    signingIn: "Signing in…",
+    requestingReset: "Requesting code…",
     openDashboard: "My dashboard",
     currentResults: "Latest results",
     assessmentHistory: "Assessment history",
@@ -91,7 +97,7 @@ const translations = {
     invalidCode: "That code is incorrect or expired. Check your SMS and try again.",
     codeSent: "A verification code was sent to your phone.",
     codeResumed: "Your previous code is still valid. Enter the code from your SMS.",
-    recoveryRequested: "If an account exists for this number, a recovery code will be sent by SMS.",
+    recoveryRequested: "If you received a code in the last 15 minutes, use it. Otherwise, a code will be texted if an account exists.",
     profileSaved: "Your profile is saved. Your coach's scores and message will appear here after an assessment.",
     classFull: "This class is full.",
     chooseThreeDays: "Select exactly three training days for each class.",
@@ -579,6 +585,21 @@ document.getElementById("show-forgot").addEventListener("click", () => {
 });
 document.getElementById("forgot-back-login").addEventListener("click", () => setProfileStep("login"));
 
+function setAuthFormLoading(form, loadingText) {
+  const button = form.querySelector("button[type='submit']");
+  const label = button?.querySelector("span[data-fa][data-en]");
+  if (!button || !label || button.disabled) return null;
+  const originalText = label.textContent;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  label.textContent = loadingText;
+  return () => {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    label.textContent = originalText;
+  };
+}
+
 document.getElementById("phone-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const phoneInput = document.getElementById("phone-input");
@@ -593,6 +614,8 @@ document.getElementById("phone-form").addEventListener("submit", async (event) =
   }
   phoneInput.value = phone;
   pendingPhone = phone;
+  const releaseSubmit = setAuthFormLoading(event.currentTarget, t("sendingCode"));
+  if (!releaseSubmit) return;
   try {
     const result = await apiRequest("/api/auth/registration-code", {
       method: "POST",
@@ -609,6 +632,8 @@ document.getElementById("phone-form").addEventListener("submit", async (event) =
       return;
     }
     showAuthFeedback(error);
+  } finally {
+    releaseSubmit();
   }
 });
 
@@ -631,6 +656,8 @@ document.getElementById("verify-form").addEventListener("submit", async (event) 
 
 document.getElementById("login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const formElement = event.currentTarget;
+  if (formElement.querySelector("button[type='submit']")?.disabled) return;
   const form = new FormData(event.currentTarget);
   const phone = normalizePhoneInput(String(form.get("phone") || ""));
   if (!phone) {
@@ -639,6 +666,8 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
   }
   if (isCoachPhone(phone)) {
     const password = String(form.get("password") || "");
+    const releaseSubmit = setAuthFormLoading(formElement, t("signingIn"));
+    if (!releaseSubmit) return;
     try {
       await apiRequest("/api/coach/login", {
         method: "POST",
@@ -647,9 +676,13 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
       window.location.assign("/coach.html");
     } catch (error) {
       showAuthFeedback(error);
+    } finally {
+      releaseSubmit();
     }
     return;
   }
+  const releaseSubmit = setAuthFormLoading(formElement, t("signingIn"));
+  if (!releaseSubmit) return;
   try {
     const result = await apiRequest("/api/auth/login", {
       method: "POST",
@@ -658,17 +691,23 @@ document.getElementById("login-form").addEventListener("submit", async (event) =
     authenticate(result.athlete);
   } catch (error) {
     showAuthFeedback(error);
+  } finally {
+    releaseSubmit();
   }
 });
 document.getElementById("back-to-phone").addEventListener("click", () => setProfileStep("phone"));
 document.getElementById("forgot-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const formElement = event.currentTarget;
+  if (formElement.querySelector("button[type='submit']")?.disabled) return;
   const phone = normalizePhoneInput(document.getElementById("forgot-phone").value);
   if (!phone) {
     showAuthFeedback(language === "fa" ? "شماره موبایل معتبر وارد کن." : "Enter a valid phone number.");
     return;
   }
   pendingPhone = phone;
+  const releaseSubmit = setAuthFormLoading(formElement, t("requestingReset"));
+  if (!releaseSubmit) return;
   try {
     await apiRequest("/api/auth/forgot-password", {
       method: "POST",
@@ -678,6 +717,8 @@ document.getElementById("forgot-form").addEventListener("submit", async (event) 
     showAuthFeedback(t("recoveryRequested"), false);
   } catch (error) {
     showAuthFeedback(error);
+  } finally {
+    releaseSubmit();
   }
 });
 
