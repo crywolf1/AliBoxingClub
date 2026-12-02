@@ -45,6 +45,7 @@ const publicFiles = new Map([
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
   ["/assets/icons.png", ["assets/icons.png", "image/png"]],
   ["/assets/hero.png", ["assets/hero.png", "image/png"]],
+  ["/assets/adp1.jpg", ["assets/adp1.jpg", "image/jpeg"]],
   ["/assets/adminbg.jpg", ["assets/adminbg.jpg", "image/jpeg"]],
   ["/assets/dashboardmain.jpg", ["assets/dashboardmain.jpg", "image/jpeg"]],
   ["/assets/registery.jpg", ["assets/registery.jpg", "image/jpeg"]],
