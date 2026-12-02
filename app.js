@@ -22,6 +22,7 @@ const translations = {
     coachAccountExists: "این شماره متعلق به حساب مربی است. برای ورود، شماره و رمز عبور را در بخش ورود وارد کنید.",
     invalidCredentials: "شماره موبایل یا رمز عبور اشتباه است.",
     invalidResetCode: "کد بازیابی نادرست یا منقضی شده است.",
+    recoveryAccountMissing: "برای این شماره حسابی پیدا نشد. شماره موبایل ثبت‌شده‌ات را بررسی کن.",
     slowDown: "لطفاً کمی صبر کن و دوباره تلاش کن.",
     verified: "شماره تأیید شد. حالا اطلاعات پروفایلت را کامل کن.",
     invalidCode: "کد واردشده درست یا معتبر نیست. پیامک را بررسی کن و دوباره تلاش کن.",
@@ -94,6 +95,7 @@ const translations = {
     coachAccountExists: "This phone number belongs to the coach account. Sign in with your phone number and password instead.",
     invalidCredentials: "Phone number or password is incorrect.",
     invalidResetCode: "The verification code is invalid or expired.",
+    recoveryAccountMissing: "No account was found for that number. Check the phone number registered with the club.",
     slowDown: "Please wait a moment before trying again.",
     verified: "Phone verified. Now complete your profile.",
     invalidCode: "That code is incorrect or expired. Check your SMS and try again.",
@@ -235,6 +237,18 @@ async function refreshAfterMutation() {
     await refreshState();
   } catch (error) {
     showRequestError(error);
+  }
+}
+
+async function loadCoachContact() {
+  try {
+    const { phone } = await apiRequest("/api/public-contact");
+    if (!phone) return;
+    document.getElementById("coach-contact-number").textContent = phone;
+    document.getElementById("coach-contact-link").href = `tel:${phone}`;
+    document.getElementById("coach-contact-link").classList.remove("hidden");
+  } catch (error) {
+    console.error("Could not load the public coach contact number.", error);
   }
 }
 
@@ -417,6 +431,7 @@ function showAuthFeedback(error, isError = true) {
   if (typeof error !== "string") {
     if (error.code === "INVALID_CREDENTIALS" || error.status === 401) message = t("invalidCredentials");
     else if (error.code === "INVALID_CODE") message = t("invalidResetCode");
+    else if (error.code === "ACCOUNT_NOT_FOUND") message = t("recoveryAccountMissing");
     else if (error.status === 429) message = t("slowDown");
     else if (error.code === "ATHLETE_PHONE_EXISTS") message = t("phoneExists");
   }
@@ -614,6 +629,7 @@ document.getElementById("phone-form").addEventListener("submit", async (event) =
       method: "POST",
       body: JSON.stringify({ phone }),
     });
+    document.getElementById("registration-phone-display").textContent = phone;
     setProfileStep("verify");
     document.getElementById("code-input").focus();
     showToast(t(result.resumed ? "codeResumed" : "codeSent"));
@@ -699,6 +715,7 @@ document.getElementById("forgot-form").addEventListener("submit", async (event) 
       method: "POST",
       body: JSON.stringify({ phone }),
     });
+    document.getElementById("reset-phone-display").textContent = phone;
     setProfileStep("reset");
     showAuthFeedback(t("recoveryRequested"), false);
   } catch (error) {
@@ -941,6 +958,7 @@ document.querySelectorAll("dialog").forEach((dialog) => {
 });
 document.getElementById("year").textContent = new Date().getFullYear();
 applyLanguage();
+loadCoachContact();
 refreshState().catch((error) => {
   showRequestError(error);
 }).then(() => {

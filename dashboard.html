@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <title>داشبورد ورزشکار | Ali Boxing Club</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=20261202-athlete-hero-subscription-3" />
     <script src="/athlete-dashboard.js" defer></script>
   </head>
   <body class="athlete-page">
@@ -94,16 +94,27 @@
             آمار بوکس و راهنمای تمرین، همه در یک نگاه.
           </p>
         </div>
-        <div
-          class="dashboard-athlete-chip"
-          id="athlete-identity"
-          aria-live="polite"
-        >
-          <span class="dashboard-avatar" id="athlete-initials">R</span>
-          <span
-            ><strong id="athlete-name">در حال بارگذاری…</strong
-            ><small id="athlete-since">...</small></span
+        <div class="dashboard-hero-side">
+          <div
+            class="dashboard-athlete-chip"
+            id="athlete-identity"
+            aria-live="polite"
           >
+            <span class="dashboard-avatar" id="athlete-initials">R</span>
+            <span
+              ><strong id="athlete-name">در حال بارگذاری…</strong
+              ><small id="athlete-since">...</small></span
+            >
+          </div>
+          <section class="dashboard-panel dashboard-hero-subscription" aria-label="Subscription status">
+            <div class="subscription-summary">
+              <strong id="subscription-status"></strong>
+              <span id="subscription-countdown"></span>
+              <time id="subscription-end-date"></time>
+              <p id="subscription-schedule"></p>
+            </div>
+            <a class="dashboard-text-link subscription-action" href="/booking" data-fa="خرید یا تمدید اشتراک ←" data-en="Book or renew subscription →">خرید یا تمدید اشتراک ←</a>
+          </section>
         </div>
       </section>
 
@@ -251,46 +262,6 @@
           </div>
 
           <aside class="dashboard-side-column">
-            <section
-              class="dashboard-panel"
-              aria-labelledby="subscription-title"
-            >
-              <div class="dashboard-panel-heading">
-                <div>
-                  <p
-                    class="eyebrow"
-                    data-fa="اشتراک باشگاه"
-                    data-en="CLUB SUBSCRIPTION"
-                  >
-                    اشتراک باشگاه
-                  </p>
-                  <h2
-                    id="subscription-title"
-                    data-fa="وضعیت اشتراک"
-                    data-en="Subscription status"
-                  >
-                    وضعیت اشتراک
-                  </h2>
-                </div>
-              </div>
-              <div class="subscription-summary">
-                <strong id="subscription-status"></strong>
-                <span id="subscription-countdown"></span>
-                <time id="subscription-end-date"></time>
-                <p id="subscription-schedule"></p>
-              </div>
-              <p
-                class="dashboard-empty-copy subscription-note"
-                id="subscription-note"
-              ></p>
-              <a
-                class="dashboard-text-link"
-                href="/booking"
-                data-fa="خرید یا تمدید اشتراک ←"
-                data-en="Book or renew subscription →"
-                >خرید یا تمدید اشتراک ←</a
-              >
-            </section>
             <section class="dashboard-panel dashboard-growth-note">
               <p class="eyebrow" data-fa="قدم بعدی" data-en="NEXT ROUND">
                 قدم بعدی

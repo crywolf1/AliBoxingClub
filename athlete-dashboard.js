@@ -45,9 +45,9 @@ const translations = {
     score: "امتیاز",
     activeSubscription: "اشتراک فعال",
     expiredSubscription: "اشتراک پایان یافته",
-    daysLeft: "روز تا پایان اشتراک",
+    daysLeft: "روز",
     subscriptionEnds: "پایان اشتراک",
-    noSubscription: "هنوز اشتراک ۳۰ روزه‌ای رزرو نشده است.",
+    noSubscription: "بدون اشتراک فعال",
     subscriptionProgressNote: "آمار تمرینی تخمینی از ۵۰ شروع می‌شود و برای هر روز تمرین برنامه‌ریزی‌شده ۱ امتیاز افزایش می‌یابد؛ حضور واقعی ثبت نمی‌شود.",
     estimatedStats: "تخمین بر اساس روزهای تمرین؛ ارزیابی مربی جایگزین می‌شود",
     starterStats: "امتیاز شروع ۵۰؛ در انتظار ارزیابی مربی",
@@ -101,9 +101,9 @@ const translations = {
     score: "Score",
     activeSubscription: "Active subscription",
     expiredSubscription: "Subscription ended",
-    daysLeft: "days remaining",
+    daysLeft: "days",
     subscriptionEnds: "Ends",
-    noSubscription: "No 30-day subscription has been reserved yet.",
+    noSubscription: "No active subscription",
     subscriptionProgressNote: "Training estimates start at 50 and rise by 1 for each scheduled training day. Actual attendance is not tracked.",
     estimatedStats: "Training-day estimate; coach ratings take priority",
     starterStats: "Starting score: 50 · Awaiting coach assessment",
@@ -242,24 +242,25 @@ function renderSubscription(subscription) {
   const countdown = document.getElementById("subscription-countdown");
   const endDate = document.getElementById("subscription-end-date");
   const schedule = document.getElementById("subscription-schedule");
-  const note = document.getElementById("subscription-note");
   if (!subscription) {
     status.textContent = text("noSubscription");
     countdown.textContent = "";
+    status.dataset.subscriptionState = "none";
     endDate.textContent = "";
     schedule.textContent = "";
-    note.textContent = "";
     return;
   }
   const endsAt = new Date(subscription.endsAt);
   const remaining = Math.max(0, Math.ceil((endsAt.getTime() - Date.now()) / 86400000));
   const active = endsAt.getTime() > Date.now();
   status.textContent = text(active ? "activeSubscription" : "expiredSubscription");
-  countdown.textContent = active ? `${remaining} ${text("daysLeft")}` : "";
+  const localizedDays = new Intl.NumberFormat(language === "fa" ? "fa-IR" : "en-US").format(remaining);
+  countdown.textContent = active ? `${localizedDays} ${text("daysLeft")}` : "";
+  status.dataset.subscriptionState = active ? "active" : "expired";
+  countdown.dataset.subscriptionState = active ? "active" : "expired";
   endDate.textContent = `${text("subscriptionEnds")}: ${formatDate(subscription.endsAt)}`;
   const className = language === "fa" ? subscription.classNameFa : subscription.classNameEn;
   schedule.textContent = `${className || ""} · ${(subscription.days || []).map((day) => text(`weekday${day}`)).join(language === "fa" ? "، " : ", ")} · ${subscription.time || ""}`;
-  note.textContent = text("subscriptionProgressNote");
 }
 
 function guidanceCard(key, value) {

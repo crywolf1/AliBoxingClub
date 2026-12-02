@@ -454,6 +454,11 @@ async function handleApi(request, response, db) {
   const fightBookings = db.collection("fight_bookings");
   const assessments = db.collection("assessments");
 
+  if (request.method === "GET" && pathname === "/api/public-contact") {
+    sendJson(response, 200, { phone: normalizePhone(process.env.COACH_PHONE) || "" });
+    return;
+  }
+
   if (request.method === "GET" && pathname === "/api/health") {
     await db.command({ ping: 1 });
     sendJson(response, 200, { status: "ok", database: databaseName });
@@ -891,40 +896,46 @@ async function handleApi(request, response, db) {
       sendJson(response, 422, { error: "Enter a valid phone number containing 8 to 15 digits." });
       return;
     }
-    if (await athletes.findOne({ phoneNormalized: phone })) {
-      const activeChallenge = await db.collection("auth_challenges").findOne({
-        phone,
-        purpose: "password-reset",
-        deliveryFailed: { $ne: true },
-        expiresAt: { $gt: new Date() },
+    const athlete = await athletes.findOne({ phoneNormalized: phone });
+    if (!athlete) {
+      sendJson(response, 404, {
+        code: "ACCOUNT_NOT_FOUND",
+        error: "No athlete account was found for this phone number.",
       });
-      if (!activeChallenge) {
-        let code;
-        try {
-          code = await issuePhoneChallenge(db, phone, "password-reset");
-        } catch (error) {
-          if (error.status === 429) {
-            const recentFailedDelivery = await db.collection("auth_challenges").findOne({
-              phone,
-              purpose: "password-reset",
-              deliveryFailed: true,
-              createdAt: { $gt: new Date(Date.now() - 60_000) },
-            });
-            if (recentFailedDelivery) throw error;
-            sendJson(response, 202, { sent: true });
-            return;
-          }
-          throw error;
+      return;
+    }
+    const activeChallenge = await db.collection("auth_challenges").findOne({
+      phone,
+      purpose: "password-reset",
+      deliveryFailed: { $ne: true },
+      expiresAt: { $gt: new Date() },
+    });
+    if (!activeChallenge) {
+      let code;
+      try {
+        code = await issuePhoneChallenge(db, phone, "password-reset");
+      } catch (error) {
+        if (error.status === 429) {
+          const recentFailedDelivery = await db.collection("auth_challenges").findOne({
+            phone,
+            purpose: "password-reset",
+            deliveryFailed: true,
+            createdAt: { $gt: new Date(Date.now() - 60_000) },
+          });
+          if (recentFailedDelivery) throw error;
+          sendJson(response, 202, { sent: true });
+          return;
         }
-        try {
-          await sendSmsIrVerification(smsIrMobile(phone), code, "password-reset");
-        } catch (error) {
-          await db.collection("auth_challenges").updateOne(
-            { phone, purpose: "password-reset", codeHash: hashValue(code) },
-            { $set: { deliveryFailed: true } },
-          );
-          throw error;
-        }
+        throw error;
+      }
+      try {
+        await sendSmsIrVerification(smsIrMobile(phone), code, "password-reset");
+      } catch (error) {
+        await db.collection("auth_challenges").updateOne(
+          { phone, purpose: "password-reset", codeHash: hashValue(code) },
+          { $set: { deliveryFailed: true } },
+        );
+        throw error;
       }
     }
     sendJson(response, 202, { sent: true });
