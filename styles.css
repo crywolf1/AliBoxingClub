@@ -59,10 +59,9 @@ button { color: inherit; }
 .booking-feedback:empty { display: none; }
 .site-header { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; justify-content: space-between; min-height: 76px; padding: 0 max(32px, calc((100% - 1240px) / 2)); border-bottom: 1px solid rgba(255,255,255,.1); background: rgba(8,10,9,.94); backdrop-filter: blur(18px); }
 .brand { display: inline-flex; gap: 10px; align-items: center; direction: ltr; }
-.brand-mark { position: relative; display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #85bd98; border-radius: 50%; background: transparent; color: #a8d0b4; font-family: "DM Sans", sans-serif; font-size: 20px; font-weight: 800; }
+.brand-mark { position: relative; display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--accent); border-radius: 50%; background: var(--accent); color: var(--bg); font-family: "DM Sans", sans-serif; font-size: 20px; font-weight: 900; }
 .brand-mark::after { position: absolute; inset: 4px; border: 1px solid var(--bg); border-radius: 2px; content: ""; opacity: .45; }
-.brand-name { font-family: "DM Sans", sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 1.3px; white-space: nowrap; }
-.brand-name span { color: #a8d0b4; }
+.brand-name { max-width: 210px; color: #a8d0b4; font-family: var(--font); font-size: 12px; font-weight: 700; letter-spacing: 0; line-height: 1.45; text-align: right; white-space: normal; }
 .main-nav { display: flex; gap: 33px; color: #d0d8d1; font-size: 13px; }
 .main-nav a { transition: color .2s; }
 .main-nav a:hover, .admin-link:hover { color: var(--accent); }
@@ -492,7 +491,7 @@ html[dir="ltr"] .fight-total strong { align-self: flex-start; }
   .score-change { font-size: 8px; }
   .timeline-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-header { min-height: 66px; padding-inline: 18px; }
-  .brand-mark { width: 31px; height: 31px; font-size: 18px; }.brand-name { font-size: 11px; letter-spacing: .9px; }
+  .brand-mark { width: 31px; height: 31px; font-size: 18px; }.brand-name { max-width: 160px; font-size: 10px; }
   .main-nav { display: none; }
   .header-actions { gap: 6px; }.language-switch { width: 35px; height: 35px; }.button-small { min-height: 36px; padding-inline: 8px; font-size: 9px; }
   .hero { display: flex; width: 100%; min-height: min(720px, max(560px, calc(100svh - 90px))); flex-direction: column; align-items: stretch; margin: 0; padding: 62px 18px 78px; }
@@ -681,10 +680,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
   background-image:
     radial-gradient(ellipse at 70% 8%, rgba(93,255,0,.2), transparent 42%),
     radial-gradient(ellipse at 12% 72%, rgba(0,255,112,.14), transparent 40%),
-    linear-gradient(180deg, rgba(3,8,4,.2), rgba(3,8,4,.42) 48%, rgba(3,8,4,.62)),
-    url("/assets/adminbg.jpg");
-  background-position: center, center, center, center 26%;
-  background-size: 100% 100%, 100% 100%, 100% 100%, cover;
+    linear-gradient(180deg, rgba(3,8,4,.2), rgba(3,8,4,.42) 48%, rgba(3,8,4,.62));
+  background-position: center, center, center;
+  background-size: 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed;
 }
 .coach-page::before { position: fixed; z-index: -1; inset: -15%; pointer-events: none; background: radial-gradient(ellipse at 25% 35%, rgba(76,255,0,.26), transparent 28%), radial-gradient(ellipse at 78% 68%, rgba(0,255,115,.2), transparent 32%), radial-gradient(ellipse at 55% 8%, rgba(183,255,0,.12), transparent 30%); content: ""; filter: blur(52px); opacity: .8; animation: coach-toxic-smoke 18s ease-in-out infinite alternate; }
@@ -877,10 +875,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
   background-color: #0b0d0f;
   background-image:
     radial-gradient(ellipse at 76% 2%, rgba(194,164,111,.08), transparent 35%),
-    linear-gradient(180deg, rgba(9,10,12,.82), rgba(9,10,12,.89)),
-    url("/assets/adminbg.jpg");
-  background-position: center, center, center 26%;
-  background-size: 100% 100%, 100% 100%, cover;
+    linear-gradient(180deg, rgba(9,10,12,.82), rgba(9,10,12,.89));
+  background-position: center, center;
+  background-size: 100% 100%, 100% 100%;
   background-attachment: fixed;
 }
 .coach-page::before {
@@ -1446,6 +1443,30 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
     background-position: 0 0, 0 0, 54% 27%;
   }
 }
+
+/* Finish the class-card palette with visible borders and neutral surfaces. */
+.home-page .class-card {
+  border: 1px solid rgba(242, 237, 237, .2);
+  background: linear-gradient(145deg, #242225 0%, #171619 58%, #101012 100%);
+  box-shadow: inset 0 1px rgba(255,255,255,.055), 0 14px 34px rgba(0,0,0,.24);
+}
+.home-page .class-card::before {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, transparent, #e51d2a 32%, #f5eeee 54%, #a70f1a 78%, transparent);
+  content: "";
+  opacity: .8;
+}
+.home-page .class-card:hover {
+  border-color: rgba(235, 54, 65, .68);
+  background: linear-gradient(145deg, #302124 0%, #1b1719 58%, #111113 100%);
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 18px 38px rgba(0,0,0,.3), 0 0 22px rgba(206,19,32,.1);
+}
+.home-page .class-schedule-days { color: #dedbdd; }
 
 
 /* Bring the four secondary athlete cards into the same black/red/green system. */
@@ -2310,4 +2331,258 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(143,189,1
 .athlete-page .dashboard-athlete-chip,
 .athlete-page .bmi-score {
   box-shadow: 0 12px 30px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.12);
+}
+
+/* Main page palette: ring red, chalk white, and deep charcoal. */
+.home-page {
+  --bg: #090a0b;
+  --bg-soft: #111214;
+  --surface: #18191c;
+  --surface-light: #222327;
+  --ink: #f5f3f1;
+  --muted: #aaa9ab;
+  --line: #38383c;
+  --accent: #e51d2a;
+  --accent-dark: #9c111c;
+  --blue: #dedbdd;
+  --green-deep: #353438;
+  --danger: #ed3440;
+  background-color: var(--bg);
+}
+.brand-mark {
+  border-color: #ef2935;
+  background: linear-gradient(145deg, #f22632, #b80f1b);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(207, 20, 33, .24);
+}
+.brand-mark::after { border-color: rgba(255,255,255,.85); }
+.brand-name { color: #f5f3f1; }
+.home-page .photo-frame::before { filter: grayscale(1) contrast(1.1) brightness(.82); }
+.home-page .photo-frame::after {
+  background:
+    linear-gradient(90deg, rgba(5,6,8,.18) 0%, rgba(5,6,8,.05) 39%, rgba(5,6,8,.45) 58%, rgba(5,6,8,.78) 100%),
+    linear-gradient(0deg, rgba(4,5,7,.82), transparent 25%, rgba(4,5,7,.12) 100%),
+    radial-gradient(ellipse at 2% 94%, rgba(170,14,26,.42), transparent 26%),
+    radial-gradient(ellipse at 98% 20%, rgba(133,12,23,.24), transparent 24%);
+}
+.home-page .photo-overlay { border-color: rgba(255,255,255,.19); box-shadow: inset 0 0 45px rgba(181,16,29,.08); }
+.home-page .round-stamp {
+  border-color: rgba(236,44,55,.8);
+  background: rgba(10,9,11,.82);
+  box-shadow: 0 0 28px rgba(214,22,36,.24), inset 0 0 24px rgba(196,18,31,.14);
+  color: #fff;
+}
+.home-page .round-stamp strong { color: #f03742; }
+.home-page .performance-section {
+  background: radial-gradient(ellipse at 4% 50%, rgba(128,15,24,.13), transparent 38%), linear-gradient(180deg, #101012, #171416 52%, #101012);
+}
+.home-page .performance-section .score-card {
+  border-color: rgba(239,235,235,.16);
+  background: linear-gradient(145deg, #202023, #111113 76%);
+}
+.home-page .performance-section .assessment-card {
+  border-color: rgba(226,41,53,.34);
+  background: radial-gradient(ellipse at 100% 0%, rgba(135,17,26,.18), transparent 42%), linear-gradient(145deg, #202023, #111113 72%);
+}
+.home-page .performance-section .assessment-card::after { background: linear-gradient(90deg, transparent, rgba(234,47,59,.82), rgba(255,255,255,.5), transparent); }
+.home-page .performance-section .athlete-avatar { border-color: rgba(235,54,64,.32); background: linear-gradient(145deg, #3a2023, #242124); color: #f4eeee; }
+.home-page .performance-section .sample-score,
+.home-page .performance-section .assessment-card .metric-row > strong { color: #fff; }
+.home-page .performance-section .assessment-card .metric-track { background: #353438; }
+.home-page .performance-section .assessment-card .metric-track span { background: linear-gradient(90deg, #a90e1a, #ef2e39, #fff); }
+.home-page .performance-section .assessment-card .coach-message { border-color: rgba(255,255,255,.12); border-inline-start: 2px solid #e51d2a; background: rgba(118,17,25,.14); }
+.home-page .performance-section .coach-dot { background: #302326; color: #f3eeee; }
+.home-page .performance-section .metric-row > strong { color: #f0e9e9; }
+.home-page .performance-section .performance-card { border-color: rgba(240,235,235,.15); background: linear-gradient(145deg, rgba(42,40,43,.9), rgba(19,18,20,.96)); }
+.home-page .performance-section .performance-card:is(.rating-25,.rating-50,.rating-75,.rating-99) { border-top-color: rgba(231,48,59,.62); }
+.home-page .performance-section .performance-card-top > strong { color: #f3eeee; }
+.home-page .performance-section .performance-meter { background: #39373a; }
+.home-page .performance-section .performance-meter span { background: linear-gradient(90deg, #95101a, #e51d2a, #f3dfe0); }
+.home-page .performance-section .stats-pending { border-inline-start-color: #e51d2a; background: rgba(126,17,25,.13); }
+.home-page .hero h1 em {
+  background: linear-gradient(100deg, #fff 0%, #f6e9e9 24%, #ee303a 48%, #c91521 76%, #fff 100%);
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 8px rgba(223, 25, 38, .22));
+}
+.home-page .hero h1 em::after {
+  background: linear-gradient(90deg, transparent, #ef2733 20%, #fff 52%, #cb1421 82%, transparent);
+  box-shadow: 0 0 14px rgba(227, 26, 40, .52);
+}
+.home-page .hero::before {
+  background:
+    radial-gradient(ellipse 48% 30% at 47% 72%, rgba(174,181,177,.34), rgba(108,117,112,.2) 38%, transparent 82%),
+    radial-gradient(ellipse 34% 23% at 31% 83%, rgba(156,163,159,.25), transparent 78%),
+    radial-gradient(ellipse 29% 18% at 53% 46%, rgba(117,125,120,.2), transparent 82%),
+    radial-gradient(ellipse at 24% 40%, rgba(91,93,97,.26), transparent 30%),
+    radial-gradient(ellipse at 4% 88%, rgba(151,21,31,.38), transparent 29%),
+    radial-gradient(ellipse at 98% 78%, rgba(115,17,26,.3), transparent 26%);
+}
+.home-page .hero::after {
+  background:
+    radial-gradient(ellipse at 0% 88%, rgba(157,20,32,.34), transparent 24%),
+    radial-gradient(ellipse at 100% 5%, rgba(121,18,28,.26), transparent 19%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,.028) 0 1px, transparent 1px 9px);
+}
+.home-page .live-dot { background: #e51d2a; box-shadow: 0 0 10px rgba(229,29,42,.55); }
+.home-page .hero-proof-item span,
+.home-page .ticker-track b,
+.home-page .section-kicker span:first-child,
+.home-page .eyebrow,
+.home-page .label-number { color: #ef3440; }
+.home-page .hero-proof-item strong { color: #f2f0ef; }
+.home-page .button-primary {
+  border-color: rgba(255, 119, 125, .72);
+  background: linear-gradient(112deg, #a90e1a 0%, #e51d2a 48%, #7d0c14 100%);
+  color: #fff;
+  box-shadow: 0 9px 28px rgba(196, 16, 29, .25), inset 0 1px rgba(255,255,255,.28);
+}
+.home-page .button-primary:hover:not(:disabled) {
+  border-color: rgba(255, 231, 231, .88);
+  background: linear-gradient(112deg, #c91521, #fa303b 50%, #a70f19);
+  box-shadow: 0 13px 34px rgba(208, 21, 34, .34), inset 0 1px rgba(255,255,255,.38);
+}
+.home-page .button-outline,
+.home-page .hero-actions .text-button,
+.home-page .language-switch {
+  border-color: rgba(237, 232, 232, .24);
+  background: rgba(18, 18, 20, .58);
+  color: #f1eeee;
+}
+.home-page .button-outline:hover,
+.home-page .hero-actions .text-button:hover,
+.home-page .language-switch:hover {
+  border-color: rgba(231, 34, 47, .72);
+  background: rgba(129, 16, 24, .24);
+  color: #fff;
+  box-shadow: 0 8px 25px rgba(139, 12, 21, .18), inset 0 1px rgba(255,255,255,.08);
+}
+.home-page .filter-tab:hover { border-color: rgba(229,29,42,.4); background: rgba(164,19,29,.14); color: #fff; }
+.home-page .filter-tab.active {
+  border-color: rgba(239, 91, 98, .48);
+  background: linear-gradient(135deg, rgba(184, 20, 31, .48), rgba(81, 13, 18, .54));
+  color: #fff;
+}
+.home-page .filter-tabs { border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.025); }
+.home-page .filter-tab.active { box-shadow: inset 0 1px rgba(255,255,255,.1), 0 3px 12px rgba(0,0,0,.18); }
+.home-page .class-type,
+.home-page .class-type-vip {
+  border-color: rgba(229,29,42,.28);
+  background: rgba(128,17,26,.18);
+  color: #ef5961;
+}
+.home-page .class-type-public { background: rgba(255,255,255,.07); color: #e7e2e2; }
+.home-page .class-info b { color: #ef4650; }
+.home-page .class-card:hover { border-color: rgba(227,40,52,.52); }
+.home-page .button-light {
+  border-color: rgba(255,255,255,.78);
+  background: linear-gradient(112deg, #fff, #e4e0e0);
+  color: #171719;
+}
+.home-page .button-light:hover { background: #fff; color: #a50e19; }
+.home-page :is(.button, .text-button, .language-switch, .filter-tab):focus-visible,
+.home-page .contact-card:focus-visible,
+.home-page .map-button:focus-visible { outline-color: #f13a45; }
+.home-page .ticker { border-color: #343438; background: #111113; }
+.home-page .ticker-track { color: #dedbdd; }
+.home-page .hero-caption {
+  border-color: rgba(232, 42, 53, .42);
+  background: linear-gradient(100deg, rgba(117,15,22,.14), rgba(210,24,37,.18));
+  box-shadow: 0 0 24px rgba(188,18,29,.12), inset 0 0 16px rgba(198,20,31,.08);
+  color: #f4eeee;
+}
+.home-page .vertical-note { color: #f0e9e9; text-shadow: 0 0 10px rgba(227,28,41,.38), 0 0 26px rgba(227,28,41,.2); }
+@keyframes no-excuses-pulse {
+  from { color: #ddd6d6; text-shadow: 0 0 5px rgba(227,28,41,.2); }
+  to { color: #fff; text-shadow: 0 0 13px rgba(227,28,41,.72), 0 0 30px rgba(227,28,41,.35); }
+}
+.home-page .final-cta { background: linear-gradient(110deg, #171214, #260c10 58%, #111214); }
+.home-page .final-cta .eyebrow { color: #e8e2e2; }
+.home-page .contact-section-heading h2 em {
+  background: linear-gradient(95deg, #fff, #f0dfe0 42%, #eb2632 74%, #b60f1a);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.home-page .contact-card {
+  border-color: rgba(235, 231, 231, .14);
+  background: linear-gradient(145deg, rgba(37, 36, 39, .92), rgba(17, 17, 19, .98));
+}
+.home-page .contact-card::after { background: radial-gradient(circle, rgba(224, 28, 41, .15), transparent 68%); }
+.home-page .contact-card:hover {
+  border-color: rgba(231, 42, 54, .52);
+  background: linear-gradient(145deg, rgba(57, 28, 31, .96), rgba(20, 18, 20, .98));
+  box-shadow: 0 18px 38px rgba(0,0,0,.24), 0 0 26px rgba(208,24,37,.09);
+}
+.home-page .contact-icon {
+  border-color: rgba(238, 71, 79, .28);
+  background: linear-gradient(145deg, rgba(190, 26, 37, .22), rgba(75, 20, 25, .16));
+  color: #f2eeee;
+}
+.home-page .contact-card-copy small { color: #e4555d; }
+.home-page .contact-card-copy strong { color: #f6f3f2; }
+.home-page .contact-card-arrow { color: #ed3843; }
+.home-page .location-card {
+  border-color: rgba(233, 48, 59, .25);
+  background: linear-gradient(115deg, rgba(48, 26, 29, .96), rgba(19, 18, 20, .98) 58%, rgba(35, 20, 23, .96));
+}
+.home-page .location-card::before { background: radial-gradient(circle, rgba(224, 28, 41, .14), transparent 70%); }
+.home-page .location-pin-art svg { filter: drop-shadow(0 6px 12px rgba(196, 20, 32, .3)); }
+.home-page .location-pin-orbit { border-color: rgba(237, 60, 70, .32); }
+.home-page .location-copy h3,
+.home-page .location-address { color: #f3eeee; }
+.home-page .location-hint { color: #b7adaf; }
+.home-page .map-button {
+  border-color: rgba(235, 231, 231, .17);
+  background: rgba(8, 8, 10, .45);
+  color: #f1eeee;
+}
+.home-page .map-button:hover { border-color: rgba(236, 55, 66, .52); background: rgba(103, 17, 24, .42); }
+.home-page .map-button:hover .map-button-arrow,
+.home-page .map-button-arrow,
+.home-page .neshan-map-icon { color: #ef3742; }
+.home-page #profile-dialog .dialog-close:hover { border-color: #ed313c; background: #4a1015; }
+.home-page #profile-dialog .dialog-eyebrow { color: #ef4650; }
+.home-page #profile-dialog .dialog-eyebrow::before { background: #e51d2a; box-shadow: 0 0 13px rgba(229,29,42,.5); }
+.home-page #profile-dialog .form-label { color: #e4dfe0; }
+.home-page #profile-dialog input:hover { border-color: #8d343a; }
+.home-page #profile-dialog input:focus { border-color: #ef303b; background: #151112; box-shadow: 0 0 0 3px rgba(229,29,42,.17); }
+.home-page #profile-dialog .button-primary {
+  background: linear-gradient(110deg, #a90e1a, #e51d2a 58%, #f04750);
+  color: #fff;
+}
+.home-page #profile-dialog .button-primary:hover { background: linear-gradient(110deg, #c71521, #f23741 58%, #ff6268); box-shadow: 0 12px 30px rgba(201,20,33,.3); }
+.home-page #profile-dialog .button-primary span[aria-hidden="true"] { color: #fff; }
+.home-page #profile-dialog .back-button:hover { border-color: rgba(229,29,42,.52); background: rgba(118,17,25,.16); color: #fff; }
+.home-page #profile-dialog #show-forgot { color: #ed525b; }
+.home-page #profile-dialog #show-register { border-color: rgba(229,29,42,.3); background: rgba(123,17,25,.16); color: #f0e9e9; }
+.home-page #profile-dialog #show-register:hover { border-color: #ef3943; background: rgba(147,19,28,.24); }
+.home-page #profile-dialog #auth-feedback { border-color: rgba(229,29,42,.4); background: rgba(86,16,22,.3); color: #f3e8e9; }
+.home-page #profile-dialog .auth-phone-card { border-color: rgba(229,29,42,.3); background: linear-gradient(115deg, rgba(104,20,27,.28), rgba(24,18,20,.82)); }
+.home-page #profile-dialog .auth-phone-card::before { background: linear-gradient(180deg, #fff, #df1e2b); }
+.home-page #profile-dialog .auth-phone-icon,
+.home-page #profile-dialog .auth-phone-check { border-color: rgba(229,29,42,.28); background: rgba(164,22,32,.16); color: #f3e8e9; }
+.home-page #profile-dialog .auth-phone-label { color: #d3c7c8; }
+.home-page #profile-dialog .auth-phone-number { color: #fff; }
+
+/* Keep the mobile hero photo behind the copy instead of in a short bottom band. */
+@media (max-width: 620px) {
+  .home-page .hero-visual {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .home-page .photo-frame { inset: 0; }
+  .home-page .photo-frame::before {
+    background-size: auto 100%;
+    background-position: 28% center;
+  }
+  .home-page .photo-frame::after {
+    background:
+      linear-gradient(180deg, rgba(7,7,9,.82) 0%, rgba(7,7,9,.66) 28%, rgba(7,7,9,.2) 58%, rgba(7,7,9,.56) 100%),
+      linear-gradient(90deg, rgba(7,7,9,.16), rgba(7,7,9,.38)),
+      radial-gradient(ellipse at 2% 94%, rgba(170,14,26,.38), transparent 30%);
+  }
 }

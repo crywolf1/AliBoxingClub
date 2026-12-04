@@ -1,4 +1,24 @@
 const crypto = require("node:crypto");
+const Module = require("node:module");
+const path = require("node:path");
+
+// Some shared-host Node launchers do not inherit NODE_PATH from the activated
+// shell. Add the configured selector path (and this app's standard nodevenv
+// path) to CommonJS lookup before requiring packages.
+const nodeModulePaths = [
+  ...(process.env.NODE_PATH || "").split(path.delimiter).filter(Boolean),
+  path.join(
+    process.env.HOME || "/home/zeiasakc",
+    "nodevenv",
+    "aliboxingclub",
+    process.versions.node.split(".")[0],
+    "lib",
+    "node_modules",
+  ),
+];
+for (const modulePath of nodeModulePaths) {
+  if (!Module.globalPaths.includes(modulePath)) Module.globalPaths.unshift(modulePath);
+}
 
 const { Pool } = require("pg");
 

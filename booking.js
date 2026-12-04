@@ -18,6 +18,14 @@ const bookingText = {
     signInRequired: "برای رزرو اشتراک ابتدا وارد حساب ورزشکارت شو.",
     bookingFailed: "رزرو اشتراک انجام نشد. دوباره تلاش کن.",
     booked: "اشتراک یک‌ماهه با موفقیت فعال شد.",
+    paymentSuccess: "پرداخت تأیید شد و اشتراکت فعال است.",
+    paymentCancelled: "پرداخت لغو شد؛ اشتراکی فعال نشده است.",
+    paymentFailed: "پرداخت تأیید نشد؛ اشتراکی فعال نشده است.",
+    paymentPending: "در تأیید پرداخت مشکلی پیش آمد؛ اگر اشتراک فعال نشد با باشگاه تماس بگیر.",
+    paymentSupport: "پرداخت انجام شده، اما فعال‌سازی اشتراک نیاز به بررسی باشگاه دارد. لطفاً با مربی تماس بگیر.",
+    paymentUnknown: "تراکنش پرداخت پیدا نشد؛ اگر مبلغی از حسابت کم شده با باشگاه تماس بگیر.",
+    paymentNotConfigured: "درگاه پرداخت هنوز برای سایت فعال نشده است. لطفاً با باشگاه تماس بگیر.",
+    paymentRequired: "برای فعال‌شدن اشتراک باید پرداخت آنلاین را کامل کنی.",
     publicDescription: "تمرین گروهی بوکس در سطح عمومی.",
     vipDescription: "تمرین VIP با برنامه اختصاصی و ظرفیت محدود.",
     cardio: "بوکس پایه",
@@ -45,6 +53,14 @@ const bookingText = {
     signInRequired: "Sign in to your athlete account before booking a subscription.",
     bookingFailed: "Could not book the subscription. Please try again.",
     booked: "Your one-month subscription is active.",
+    paymentSuccess: "Payment verified and your subscription is active.",
+    paymentCancelled: "Payment was cancelled. No subscription was activated.",
+    paymentFailed: "Payment was not verified. No subscription was activated.",
+    paymentPending: "We couldn't confirm the payment right now. If the subscription doesn't activate, contact the club.",
+    paymentSupport: "Payment was received, but the club needs to review subscription activation. Please contact the coach.",
+    paymentUnknown: "We could not find this payment. Contact the club if money was taken from your account.",
+    paymentNotConfigured: "Online payment is not configured for this site yet. Please contact the club.",
+    paymentRequired: "Complete the online payment to activate this subscription.",
     publicDescription: "Group boxing training for the public level.",
     vipDescription: "Personalized VIP coaching with limited places.",
     cardio: "Boxing Fundamentals",
@@ -149,7 +165,7 @@ function renderPlans() {
 function updateLanguage() {
   document.documentElement.lang = language;
   document.documentElement.dir = language === "fa" ? "rtl" : "ltr";
-  document.title = language === "fa" ? "رزرو اشتراک | باشگاه بوکس علی" : "Subscriptions | Ali Boxing Club";
+  document.title = language === "fa" ? "رزرو اشتراک | باشگاه بوکس علی" : "Subscriptions | Boxing Academy Kerman";
   document.querySelectorAll("[data-fa][data-en]").forEach((element) => {
     element.innerHTML = element.dataset[language];
   });
@@ -165,6 +181,7 @@ function openConfirmation(plan) {
   byId("booking-confirm-description").textContent = `${formatPrice(plan.price)} · ${t("month")}`;
   byId("booking-feedback").textContent = "";
   byId("booking-confirm").disabled = false;
+  byId("booking-confirm").textContent = language === "fa" ? "پرداخت با زرین‌پال" : "Pay with ZarinPal";
   byId("booking-confirm-dialog").showModal();
 }
 
@@ -221,19 +238,28 @@ byId("booking-confirm").addEventListener("click", async () => {
   button.disabled = true;
   byId("booking-feedback").textContent = "";
   try {
-    await requestJson(`/api/classes/${encodeURIComponent(selectedPlan.id)}/bookings`, {
+    const result = await requestJson("/api/payments/zarinpal/request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ athleteId: athlete.id }),
+      body: JSON.stringify({ classId: selectedPlan.id }),
     });
-    byId("booking-confirm-dialog").close();
-    await loadBookingData();
-    byId("booking-status").textContent = t("booked");
-    byId("booking-status").classList.remove("hidden");
+    if (typeof result.paymentUrl !== "string" || !/^https:\/\/(?:www|sandbox)\.zarinpal\.com\/pg\/StartPay\/[A-Za-z0-9]{10,64}$/.test(result.paymentUrl)) {
+      throw new Error(t("bookingFailed"));
+    }
+    window.location.assign(result.paymentUrl);
   } catch (error) {
-    byId("booking-feedback").textContent = error.code === "ALREADY_ENROLLED"
+    const message = error.code === "ALREADY_ENROLLED"
       ? t("alreadyActive")
-      : error.message || t("bookingFailed");
+      : error.code === "CLASS_FULL"
+        ? t("noSpots")
+        : error.code === "PAYMENT_NOT_CONFIGURED"
+          ? t("paymentNotConfigured")
+          : error.code === "PAYMENT_REVIEW"
+            ? t("paymentSupport")
+          : error.code === "PAYMENT_REQUIRED"
+            ? t("paymentRequired")
+            : error.message || t("bookingFailed");
+    byId("booking-feedback").textContent = message;
     button.disabled = false;
   }
 });
@@ -245,4 +271,21 @@ byId("booking-confirm-dialog").addEventListener("click", (event) => {
 });
 byId("booking-year").textContent = new Date().getFullYear();
 updateLanguage();
-loadBookingData();
+const paymentResult = new URLSearchParams(window.location.search).get("payment");
+loadBookingData().then(() => {
+  const paymentMessages = {
+    success: "paymentSuccess",
+    cancelled: "paymentCancelled",
+    failed: "paymentFailed",
+    verification_pending: "paymentPending",
+    support: "paymentSupport",
+    unknown: "paymentUnknown",
+  };
+  if (!paymentResult) return;
+  const messageKey = paymentMessages[paymentResult];
+  if (messageKey) {
+    byId("booking-status").textContent = t(messageKey);
+    byId("booking-status").classList.remove("hidden");
+  }
+  window.history.replaceState({}, "", window.location.pathname);
+});

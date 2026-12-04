@@ -14,7 +14,8 @@ const { PostgresDatabase } = require("./postgres-store");
 
 const scrypt = promisify(scryptCallback);
 const port = Number(process.env.PORT || 3000);
-const host = process.env.NODE_ENV === "production" ? "0.0.0.0" : (process.env.HOST || "127.0.0.1");
+// cPanel/Passenger proxies requests to a loopback listener and performs reverse port binding.
+const host = process.env.HOST || "127.0.0.1";
 const databaseUrl = process.env.DATABASE_URL;
 const databaseName = process.env.PG_DATABASE_NAME || "ring_boxing";
 const sessionCookie = "ring_session";
@@ -28,6 +29,7 @@ const challengeLockMs = 60 * 1000;
 const challengeFailureLimit = 5;
 const measurementChangeCooldownMs = 72 * 60 * 60 * 1000;
 const subscriptionDurationMs = 30 * 24 * 60 * 60 * 1000;
+const paymentReservationLifetimeMs = 30 * 60 * 1000;
 const clubTimeZone = "Asia/Tehran";
 const clubDateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: clubTimeZone,
@@ -43,18 +45,17 @@ const publicFiles = new Map([
   ["/booking", ["booking.html", "text/html; charset=utf-8"]],
   ["/booking.html", ["booking.html", "text/html; charset=utf-8"]],
   ["/styles.css", ["styles.css", "text/css; charset=utf-8"]],
-  ["/assets/icons.png", ["assets/icons.png", "image/png"]],
   ["/assets/hero.png", ["assets/hero.png", "image/png"]],
   ["/assets/adp1.jpg", ["assets/adp1.jpg", "image/jpeg"]],
-  ["/assets/adminbg.jpg", ["assets/adminbg.jpg", "image/jpeg"]],
   ["/assets/dashboardmain.jpg", ["assets/dashboardmain.jpg", "image/jpeg"]],
-  ["/assets/registery.jpg", ["assets/registery.jpg", "image/jpeg"]],
+  ["/assets/registery2.jpg", ["assets/registery2.jpg", "image/jpeg"]],
   ["/app.js", ["app.js", "text/javascript; charset=utf-8"]],
   ["/athlete-dashboard.js", ["athlete-dashboard.js", "text/javascript; charset=utf-8"]],
   ["/booking.js", ["booking.js", "text/javascript; charset=utf-8"]],
   ["/coach", ["coach.html", "text/html; charset=utf-8"]],
   ["/coach.html", ["coach.html", "text/html; charset=utf-8"]],
   ["/coach.js", ["coach.js", "text/javascript; charset=utf-8"]],
+  ["/favicon.svg", ["favicon.svg", "image/svg+xml"]],
 ]);
 
 const seedClasses = [
@@ -67,6 +68,151 @@ const seedClasses = [
 function sendJson(response, status, value) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
   response.end(JSON.stringify(value));
+}
+
+function zarinpalSettings() {
+  const merchantId = process.env.ZARINPAL_MERCHANT_ID?.trim();
+  const publicBaseUrl = process.env.PUBLIC_BASE_URL?.trim().replace(/\/+$/, "");
+  if (!merchantId || !publicBaseUrl) {
+    throw Object.assign(new Error("Online payments are not configured."), { status: 503, code: "PAYMENT_NOT_CONFIGURED" });
+  }
+  let base;
+  try { base = new URL(publicBaseUrl); } catch {
+    throw Object.assign(new Error("The public site URL for payments is invalid."), { status: 503, code: "PAYMENT_NOT_CONFIGURED" });
+  }
+  if (process.env.NODE_ENV === "production" && base.protocol !== "https:") {
+    throw Object.assign(new Error("Online payments require an HTTPS site URL."), { status: 503, code: "PAYMENT_NOT_CONFIGURED" });
+  }
+  const sandbox = process.env.ZARINPAL_SANDBOX === "true";
+  const host = sandbox ? "sandbox.zarinpal.com" : "payment.zarinpal.com";
+  const startPayHost = sandbox ? "sandbox.zarinpal.com" : "payment.zarinpal.com";
+  return {
+    merchantId,
+    callbackUrl: `${base.origin}/api/payments/zarinpal/callback`,
+    requestUrl: `https://${host}/pg/v4/payment/request.json`,
+    verifyUrl: `https://${host}/pg/v4/payment/verify.json`,
+    startPayUrl: `https://${startPayHost}/pg/StartPay/`,
+  };
+}
+
+async function callZarinpal(endpoint, payload) {
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    console.error("ZarinPal API request could not be reached", { errorName: error instanceof Error ? error.name : "UnknownError" });
+    throw Object.assign(new Error("The payment provider could not be reached. Please try again."), { status: 502, code: "PAYMENT_PROVIDER_UNAVAILABLE" });
+  }
+  let result;
+  try { result = await response.json(); } catch { result = null; }
+  if (!response.ok || !result || typeof result !== "object") {
+    console.error("ZarinPal API returned an unsuccessful response", { httpStatus: response.status });
+    throw Object.assign(new Error("The payment provider could not process this request."), { status: 502, code: "PAYMENT_PROVIDER_ERROR" });
+  }
+  return result;
+}
+
+async function releasePaymentReservation(db, payment, nextStatus) {
+  const result = await db.collection("payments").updateOne(
+    { _id: payment._id, status: payment.status, reservationHeld: true },
+    { $set: { status: nextStatus, reservationHeld: false, updatedAt: new Date() } },
+  );
+  if (result.modifiedCount) {
+    await db.collection("classes").updateOne(
+      { _id: payment.classId, activeSubscriptions: { $gt: 0 } },
+      { $inc: { activeSubscriptions: -1 } },
+    );
+  }
+  return result.modifiedCount > 0;
+}
+
+async function releaseExpiredPaymentReservations(db) {
+  const cutoff = new Date(Date.now() - paymentReservationLifetimeMs);
+  const stalePayments = await db.collection("payments").find({
+    status: "pending",
+    reservationHeld: true,
+    createdAt: { $lte: cutoff },
+  }).toArray();
+  for (const payment of stalePayments) {
+    await releasePaymentReservation(db, payment, "reservation_expired");
+  }
+}
+
+async function grantVerifiedSubscription(db, payment) {
+  const payments = db.collection("payments");
+  const subscriptions = db.collection("subscriptions");
+  let current = await payments.findOne({ _id: payment._id });
+  if (!current) return "failed";
+  const existingPaymentSubscription = await subscriptions.findOne({ paymentId: current._id });
+  if (existingPaymentSubscription) {
+    await payments.updateOne({ _id: current._id, status: "verified" }, { $set: { status: "paid", reservationHeld: false, updatedAt: new Date() } });
+    return "success";
+  }
+  const existingActiveSubscription = await subscriptions.findOne({
+    athleteId: current.athleteId,
+    classId: current.classId,
+    status: "active",
+    endsAt: { $gt: new Date() },
+  });
+  if (existingActiveSubscription) {
+    if (current.reservationHeld) await releasePaymentReservation(db, current, "paid_unfulfilled");
+    else await payments.updateOne({ _id: current._id, status: "verified" }, { $set: { status: "paid_unfulfilled", updatedAt: new Date() } });
+    return "unfulfilled";
+  }
+  if (!current.reservationHeld) {
+    const classItem = await db.collection("classes").findOne({ _id: current.classId });
+    if (!classItem) return "unfulfilled";
+    const reserved = await db.collection("classes").updateOne(
+      { _id: current.classId, activeSubscriptions: { $lt: Number(classItem.capacity) } },
+      { $inc: { activeSubscriptions: 1 } },
+    );
+    if (!reserved.modifiedCount) {
+      await payments.updateOne({ _id: current._id, status: "verified" }, { $set: { status: "paid_unfulfilled", updatedAt: new Date() } });
+      return "unfulfilled";
+    }
+    await payments.updateOne({ _id: current._id, status: "verified" }, { $set: { reservationHeld: true, updatedAt: new Date() } });
+    current = await payments.findOne({ _id: current._id });
+  }
+  const startedAt = new Date();
+  const subscription = {
+    _id: randomUUID(),
+    paymentId: current._id,
+    athleteId: current.athleteId,
+    classId: current.classId,
+    classNameFa: current.classNameFa,
+    classNameEn: current.classNameEn,
+    bookedAmount: current.amountToman,
+    days: current.days,
+    time: current.time,
+    startedAt,
+    endsAt: new Date(startedAt.getTime() + subscriptionDurationMs),
+    status: "active",
+    createdAt: startedAt,
+  };
+  try {
+    await subscriptions.insertOne(subscription);
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    const duplicate = await subscriptions.findOne({ paymentId: current._id });
+    if (!duplicate) {
+      const active = await subscriptions.findOne({ athleteId: current.athleteId, classId: current.classId, status: "active", endsAt: { $gt: new Date() } });
+      if (!active) throw error;
+      if (current.reservationHeld) await releasePaymentReservation(db, current, "paid_unfulfilled");
+      return "unfulfilled";
+    }
+  }
+  await payments.updateOne({ _id: current._id, status: "verified" }, { $set: { status: "paid", reservationHeld: false, subscriptionId: subscription._id, updatedAt: new Date() } });
+  return "success";
+}
+
+function redirectPaymentResult(response, result) {
+  response.writeHead(303, { Location: `/booking?payment=${encodeURIComponent(result)}`, "Cache-Control": "no-store" });
+  response.end();
 }
 
 function readJson(request) {
@@ -430,11 +576,19 @@ async function expireSubscriptions(db) {
 async function syncSubscriptionCounts(db) {
   const classes = db.collection("classes");
   await classes.updateMany({}, { $set: { activeSubscriptions: 0 } });
-  const activeCounts = await db.collection("subscriptions").aggregate([
-    { $match: { status: "active", endsAt: { $gt: new Date() } } },
-    { $group: { _id: "$classId", count: { $sum: 1 } } },
-  ]).toArray();
-  for (const { _id, count } of activeCounts) {
+  const [activeCounts, reservedPayments] = await Promise.all([
+    db.collection("subscriptions").aggregate([
+      { $match: { status: "active", endsAt: { $gt: new Date() } } },
+      { $group: { _id: "$classId", count: { $sum: 1 } } },
+    ]).toArray(),
+    db.collection("payments").find({
+      status: { $in: ["pending", "verified"] },
+      reservationHeld: true,
+    }).toArray(),
+  ]);
+  const counts = new Map(activeCounts.map(({ _id, count }) => [_id, count]));
+  for (const payment of reservedPayments) counts.set(payment.classId, (counts.get(payment.classId) || 0) + 1);
+  for (const [_id, count] of counts) {
     await classes.updateOne({ _id }, { $set: { activeSubscriptions: count } });
   }
 }
@@ -452,11 +606,12 @@ async function handleApi(request, response, db) {
   const athletes = db.collection("athletes");
   const bookings = db.collection("bookings");
   const subscriptions = db.collection("subscriptions");
+  const payments = db.collection("payments");
   const fightBookings = db.collection("fight_bookings");
   const assessments = db.collection("assessments");
 
   if (request.method === "GET" && pathname === "/api/public-contact") {
-    sendJson(response, 200, { phone: normalizePhone(process.env.COACH_PHONE) || "" });
+    sendJson(response, 200, { phone: normalizePhone(process.env.COACH_PHONE || "09386211388") || "" });
     return;
   }
 
@@ -527,14 +682,10 @@ async function handleApi(request, response, db) {
     const monthEnd = new Date(Date.UTC(year, month, 1));
     const queryStart = new Date(monthStart.getTime() - 24 * 60 * 60 * 1000);
     const queryEnd = new Date(monthEnd.getTime() + 24 * 60 * 60 * 1000);
-    const subscriptionList = await subscriptions.find({
-      createdAt: { $gte: queryStart, $lt: queryEnd },
-    }).project({ classId: 1, bookedAmount: 1, amount: 1, createdAt: 1, startedAt: 1 }).toArray();
-    const classIds = [...new Set(subscriptionList.map((item) => item.classId).filter(Boolean))];
-    const classList = classIds.length
-      ? await classes.find({ _id: { $in: classIds } }).project({ price: 1 }).toArray()
-      : [];
-    const classPrices = new Map(classList.map((item) => [item._id, Number(item.price) || 0]));
+    const paidPayments = await payments.find({
+      status: "paid",
+      verifiedAt: { $gte: queryStart, $lt: queryEnd },
+    }).project({ amountToman: 1, verifiedAt: 1 }).toArray();
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const dailyAmounts = Array(daysInMonth).fill(0);
     const tehranDate = new Intl.DateTimeFormat("en-US", {
@@ -544,17 +695,17 @@ async function handleApi(request, response, db) {
       day: "2-digit",
     });
     let bookingCount = 0;
-    for (const subscription of subscriptionList) {
-      const createdAt = new Date(subscription.createdAt || subscription.startedAt);
-      if (!Number.isFinite(createdAt.getTime())) continue;
-      const parts = Object.fromEntries(tehranDate.formatToParts(createdAt)
+    for (const payment of paidPayments) {
+      const verifiedAt = new Date(payment.verifiedAt);
+      if (!Number.isFinite(verifiedAt.getTime())) continue;
+      const parts = Object.fromEntries(tehranDate.formatToParts(verifiedAt)
         .filter((part) => part.type !== "literal")
         .map((part) => [part.type, part.value]));
       if (parts.year !== String(year) || Number(parts.month) !== month) continue;
       const dayIndex = Number(parts.day) - 1;
       if (dayIndex < 0 || dayIndex >= daysInMonth) continue;
-      const amount = Number(subscription.bookedAmount ?? subscription.amount ?? classPrices.get(subscription.classId));
-      if (!Number.isFinite(amount) || amount < 0) continue;
+      const amount = Number(payment.amountToman);
+      if (!Number.isFinite(amount) || amount <= 0) continue;
       dailyAmounts[dayIndex] += amount;
       bookingCount += 1;
     }
@@ -564,8 +715,8 @@ async function handleApi(request, response, db) {
       dailyAmounts,
       daysInMonth,
       bookingCount,
-      estimated: true,
-      paymentsRecorded: false,
+      estimated: false,
+      paymentsRecorded: true,
     });
     return;
   }
@@ -686,6 +837,7 @@ async function handleApi(request, response, db) {
 
   if (request.method === "GET" && pathname === "/api/bootstrap") {
     await expireSubscriptions(db);
+    await releaseExpiredPaymentReservations(db);
     const classList = await classes.find({ type: { $in: ["public", "vip"] } }).sort({ _id: 1 }).toArray();
     sendJson(response, 200, {
       classes: classList.map(({ _id, ...item }) => ({ ...item, id: _id })),
@@ -979,6 +1131,197 @@ async function handleApi(request, response, db) {
     return;
   }
 
+  if (request.method === "POST" && pathname === "/api/payments/zarinpal/request") {
+    const authenticated = await getSessionAthlete(request, db);
+    if (!authenticated) {
+      sendJson(response, 401, { code: "AUTH_REQUIRED", error: "Please sign in before paying for a subscription." });
+      return;
+    }
+    const body = await readJson(request);
+    if (!validText(body.classId, 100)) {
+      sendJson(response, 422, { code: "INVALID_PLAN", error: "Choose a valid subscription plan." });
+      return;
+    }
+    const settings = zarinpalSettings();
+    await expireSubscriptions(db);
+    await releaseExpiredPaymentReservations(db);
+    const classId = body.classId.trim();
+    const classItem = await classes.findOne({ _id: classId, type: { $in: ["public", "vip"] } });
+    if (!classItem) {
+      sendJson(response, 404, { code: "PLAN_NOT_FOUND", error: "This subscription plan is no longer available." });
+      return;
+    }
+    const amountToman = Number(classItem.price);
+    const amountRial = amountToman * 10;
+    if (!Number.isSafeInteger(amountToman) || amountToman <= 0 || !Number.isSafeInteger(amountRial) || amountRial < 1000) {
+      sendJson(response, 422, { code: "INVALID_PLAN_PRICE", error: "This plan does not have a valid online payment price." });
+      return;
+    }
+    const athleteId = authenticated.athlete._id;
+    const existing = await subscriptions.findOne({ athleteId, classId, status: "active", endsAt: { $gt: new Date() } });
+    if (existing) {
+      sendJson(response, 409, { code: "ALREADY_ENROLLED", error: "You already have an active subscription for this plan." });
+      return;
+    }
+    const paymentReview = await payments.findOne({ athleteId, classId, status: { $in: ["verified", "paid_unfulfilled"] } });
+    if (paymentReview) {
+      sendJson(response, 409, { code: "PAYMENT_REVIEW", error: "A confirmed payment for this plan needs review. Please contact the club before paying again." });
+      return;
+    }
+    let priorPayment = await payments.findOne(
+      { athleteId, classId, status: { $in: ["pending", "reservation_expired"] } },
+      { sort: { createdAt: -1 } },
+    );
+    if (priorPayment) {
+      if (typeof priorPayment.authority !== "string") {
+        sendJson(response, 409, { code: "PAYMENT_IN_PROGRESS", error: "A payment request for this plan is already being prepared." });
+        return;
+      }
+      if (!priorPayment.reservationHeld) {
+        const renewedReservation = await classes.updateOne(
+          { _id: classId, activeSubscriptions: { $lt: Number(classItem.capacity) } },
+          { $inc: { activeSubscriptions: 1 } },
+        );
+        if (!renewedReservation.modifiedCount) {
+          sendJson(response, 409, { code: "CLASS_FULL", error: "This plan has no available places." });
+          return;
+        }
+        const restored = await payments.updateOne(
+          { _id: priorPayment._id, status: priorPayment.status, reservationHeld: false },
+          { $set: { status: "pending", reservationHeld: true, createdAt: new Date(), updatedAt: new Date() } },
+        );
+        if (!restored.modifiedCount) {
+          await classes.updateOne({ _id: classId, activeSubscriptions: { $gt: 0 } }, { $inc: { activeSubscriptions: -1 } });
+          sendJson(response, 409, { code: "PAYMENT_IN_PROGRESS", error: "The existing payment is being updated. Please try again." });
+          return;
+        }
+      }
+      sendJson(response, 200, { paymentUrl: `${settings.startPayUrl}${priorPayment.authority}` });
+      return;
+    }
+    const reservation = await classes.updateOne(
+      { _id: classId, activeSubscriptions: { $lt: Number(classItem.capacity) } },
+      { $inc: { activeSubscriptions: 1 } },
+    );
+    if (!reservation.modifiedCount) {
+      sendJson(response, 409, { code: "CLASS_FULL", error: "This plan has no available places." });
+      return;
+    }
+    const payment = {
+      _id: randomUUID(),
+      athleteId,
+      classId,
+      classNameFa: classItem.nameFa,
+      classNameEn: classItem.nameEn,
+      amountToman,
+      amountRial,
+      days: classItem.days,
+      time: classItem.time,
+      status: "pending",
+      reservationHeld: true,
+      createdAt: new Date(),
+    };
+    try {
+      await payments.insertOne(payment);
+    } catch (error) {
+      await classes.updateOne({ _id: classId, activeSubscriptions: { $gt: 0 } }, { $inc: { activeSubscriptions: -1 } });
+      throw error;
+    }
+    let result;
+    try {
+      const requestData = {
+        merchant_id: settings.merchantId,
+        amount: amountRial,
+        callback_url: settings.callbackUrl,
+        description: `Ali Boxing Club - ${classItem.nameEn || "30-day subscription"}`.slice(0, 240),
+      };
+      const mobile = smsIrMobile(authenticated.athlete.phone || "");
+      if (mobile) requestData.metadata = { mobile };
+      result = await callZarinpal(settings.requestUrl, requestData);
+    } catch (error) {
+      await releasePaymentReservation(db, payment, "failed");
+      throw error;
+    }
+    const authority = result?.data?.authority;
+    if (Number(result?.data?.code) !== 100 || typeof authority !== "string" || !/^[A-Za-z0-9]{10,64}$/.test(authority)) {
+      await releasePaymentReservation(db, payment, "failed");
+      console.error("ZarinPal did not create a payment session", { code: result?.data?.code ?? result?.errors?.code ?? null });
+      sendJson(response, 502, { code: "PAYMENT_PROVIDER_ERROR", error: "The payment provider could not start this payment. Please try again." });
+      return;
+    }
+    try {
+      await payments.updateOne({ _id: payment._id, status: "pending" }, { $set: { authority, updatedAt: new Date() } });
+    } catch (error) {
+      await releasePaymentReservation(db, payment, "failed");
+      throw error;
+    }
+    sendJson(response, 200, { paymentUrl: `${settings.startPayUrl}${authority}` });
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/payments/zarinpal/callback") {
+    const authority = url.searchParams.get("Authority") || "";
+    const status = url.searchParams.get("Status") || "";
+    if (!/^[A-Za-z0-9]{10,64}$/.test(authority)) {
+      redirectPaymentResult(response, "failed");
+      return;
+    }
+    let payment = await payments.findOne({ authority });
+    if (!payment) {
+      redirectPaymentResult(response, "unknown");
+      return;
+    }
+    if (payment.status === "paid") {
+      redirectPaymentResult(response, "success");
+      return;
+    }
+    if (payment.status === "paid_unfulfilled") {
+      redirectPaymentResult(response, "support");
+      return;
+    }
+    if (!["pending", "reservation_expired", "verified"].includes(payment.status)) {
+      redirectPaymentResult(response, "failed");
+      return;
+    }
+    if (payment.status !== "verified") {
+      let verification;
+      try {
+        const settings = zarinpalSettings();
+        verification = await callZarinpal(settings.verifyUrl, {
+          merchant_id: settings.merchantId,
+          authority,
+          amount: payment.amountRial,
+        });
+      } catch {
+        redirectPaymentResult(response, "verification_pending");
+        return;
+      }
+      const code = Number(verification?.data?.code);
+      if (code !== 100 && code !== 101) {
+        const nextStatus = payment.status;
+        const unpaidCallback = status !== "OK";
+        if (payment.reservationHeld) await releasePaymentReservation(db, payment, unpaidCallback ? "cancelled" : "failed");
+        else if (!unpaidCallback) await payments.updateOne({ _id: payment._id, status: nextStatus }, { $set: { status: "failed", updatedAt: new Date() } });
+        redirectPaymentResult(response, unpaidCallback ? "cancelled" : "failed");
+        return;
+      }
+      await payments.updateOne(
+        { _id: payment._id, status: { $in: ["pending", "reservation_expired"] } },
+        { $set: { status: "verified", refId: verification?.data?.ref_id ?? null, verifiedAt: new Date(), updatedAt: new Date() } },
+      );
+      payment = await payments.findOne({ _id: payment._id });
+    }
+    try {
+      await expireSubscriptions(db);
+      const result = await grantVerifiedSubscription(db, payment);
+      redirectPaymentResult(response, result === "success" ? "success" : "support");
+    } catch (error) {
+      console.error("Verified ZarinPal payment could not activate its subscription", { paymentId: payment._id, errorName: error instanceof Error ? error.name : "UnknownError" });
+      redirectPaymentResult(response, "verification_pending");
+    }
+    return;
+  }
+
   if (request.method === "POST" && pathname === "/api/fight-bookings") {
     const body = await readJson(request);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(body.date)
@@ -1243,74 +1586,7 @@ async function handleApi(request, response, db) {
 
   const bookingMatch = pathname.match(/^\/api\/classes\/([^/]+)\/bookings$/);
   if (request.method === "POST" && bookingMatch) {
-    const id = decodeURIComponent(bookingMatch[1]);
-    const body = await readJson(request);
-    const authenticated = await getSessionAthlete(request, db);
-    if (!authenticated) {
-      sendJson(response, 401, { error: "Please sign in before booking a class." });
-      return;
-    }
-    if (!validText(body.athleteId, 100)) {
-      sendJson(response, 422, { error: "A valid athlete profile is required to book a class." });
-      return;
-    }
-    if (body.athleteId !== authenticated.athlete._id) {
-      sendJson(response, 403, { error: "You can only book classes for your own athlete profile." });
-      return;
-    }
-    await expireSubscriptions(db);
-    const classItem = await classes.findOne({ _id: id });
-    if (!classItem) {
-      sendJson(response, 404, { error: "Class not found." });
-      return;
-    }
-    const existing = await subscriptions.findOne({
-      athleteId: body.athleteId,
-      classId: id,
-      status: "active",
-      endsAt: { $gt: new Date() },
-    });
-    if (existing) {
-      sendJson(response, 409, { code: "ALREADY_ENROLLED", error: "You already have an active 30-day subscription for this class." });
-      return;
-    }
-    const updated = await classes.updateOne(
-      { _id: id, activeSubscriptions: { $lt: classItem.capacity } },
-      { $inc: { activeSubscriptions: 1 } },
-    );
-    if (!updated.modifiedCount) {
-      sendJson(response, 409, { code: "CLASS_FULL", error: "This class has no available 30-day places." });
-      return;
-    }
-    const startedAt = new Date();
-    const subscription = {
-      _id: randomUUID(),
-      athleteId: body.athleteId,
-      classId: id,
-      classNameFa: classItem.nameFa,
-      classNameEn: classItem.nameEn,
-      bookedAmount: Number(classItem.price) || 0,
-      days: classItem.days,
-      time: classItem.time,
-      startedAt,
-      endsAt: new Date(startedAt.getTime() + subscriptionDurationMs),
-      status: "active",
-      createdAt: startedAt,
-    };
-    try {
-      await subscriptions.insertOne(subscription);
-    } catch (error) {
-      await classes.updateOne({ _id: id }, { $inc: { activeSubscriptions: -1 } });
-      if (error.code === 11000) {
-        sendJson(response, 409, { code: "ALREADY_ENROLLED", error: "You already have an active 30-day subscription for this class." });
-        return;
-      }
-      throw error;
-    }
-    sendJson(response, 201, {
-      subscription: { ...subscription, ...getTrainingProgress(subscription), id: subscription._id },
-      available: Math.max(0, classItem.capacity - Number(classItem.activeSubscriptions || 0) - 1),
-    });
+    sendJson(response, 410, { code: "PAYMENT_REQUIRED", error: "Subscriptions must be paid for through the payment gateway." });
     return;
   }
 
@@ -1428,6 +1704,8 @@ async function initializeDatabase(db) {
     ),
     db.collection("subscriptions").createIndex({ status: 1, endsAt: 1 }),
     db.collection("subscriptions").createIndex({ athleteId: 1, startedAt: -1 }),
+    db.collection("subscriptions").createIndex({ paymentId: 1 }, { unique: true }),
+    db.collection("payments").createIndex({ authority: 1 }, { unique: true }),
   ]);
   await ensureCoachAccount(db);
   if (!await db.collection("settings").findOne({ _id: "initial-data" })) {
@@ -1462,6 +1740,7 @@ async function initializeDatabase(db) {
     { $set: { activeSubscriptions: 0 } },
   );
   await expireSubscriptions(db);
+  await releaseExpiredPaymentReservations(db);
   await syncSubscriptionCounts(db);
 }
 
@@ -1471,15 +1750,26 @@ async function start() {
   }
 
   const db = new PostgresDatabase(databaseUrl);
-  await db.initialize();
-  await initializeDatabase(db);
+  try {
+    console.error("[startup] Connecting to PostgreSQL...");
+    await db.initialize();
+    console.error("[startup] PostgreSQL schema is ready; initializing application data...");
+    await initializeDatabase(db);
+    console.error("[startup] Application initialization is complete; starting HTTP listener...");
+  } catch (error) {
+    await db.close().catch(() => {});
+    throw error;
+  }
 
   const server = http.createServer((request, response) => {
     if (request.url.startsWith("/api/")) {
       handleApi(request, response, db).catch((error) => {
         console.error("API request failed:", error);
         if (!response.headersSent) {
-          sendJson(response, error.status || 500, { error: error.status ? error.message : "The request could not be completed." });
+          sendJson(response, error.status || 500, {
+            ...(error.code ? { code: error.code } : {}),
+            error: error.status ? error.message : "The request could not be completed.",
+          });
         }
       });
       return;
@@ -1527,17 +1817,18 @@ async function handleVercelRequest(request, response) {
     console.error("API request failed:", error);
     if (!response.headersSent) {
       sendJson(response, error.status || 500, {
+        ...(error.code ? { code: error.code } : {}),
         error: error.status ? error.message : "The request could not be completed.",
       });
     }
   }
 }
 
-module.exports = { handleVercelRequest };
+module.exports = { handleVercelRequest, start };
 
 if (require.main === module) {
   start().catch((error) => {
-    console.error(`Unable to start Ali Boxing Club: ${error.message}`);
+    console.error("Unable to start Ali Boxing Club:", error);
     process.exitCode = 1;
   });
 }

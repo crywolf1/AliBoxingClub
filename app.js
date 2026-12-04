@@ -285,7 +285,7 @@ function escapeHTML(value) {
 
 function applyLanguage() {
   document.documentElement.lang = language;
-  document.title = language === "fa" ? "باشگاه بوکس علی | Ali Boxing Club" : "Ali Boxing Club";
+  document.title = language === "fa" ? "باشگاه بوکس علی | تنها آکادمی خصوصی و مدرن بوکس کرمان" : "Private Modern Boxing Academy in Kerman";
   document.querySelectorAll("[data-fa][data-en]").forEach((element) => {
     element.innerHTML = element.dataset[language];
   });

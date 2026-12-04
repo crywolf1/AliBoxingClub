@@ -59,7 +59,7 @@ const translations = {
     loadFailed: "Could not load your dashboard. Try again or return to the club.",
     noProfile: "No athlete profile was found in this browser. Create your profile at the club first.",
     profileLink: "Create profile",
-    memberSince: "Ali Boxing Club member",
+    memberSince: "Boxing academy member",
     phone: "Phone",
     kg: "kg",
     cm: "cm",
@@ -433,7 +433,7 @@ window.setInterval(() => {
 
 function applyLanguage() {
   document.documentElement.lang = language;
-  document.title = language === "fa" ? "داشبورد ورزشکار | باشگاه بوکس علی" : "Athlete Dashboard | Ali Boxing Club";
+  document.title = language === "fa" ? "داشبورد ورزشکار | باشگاه بوکس علی" : "Athlete Dashboard | Boxing Academy Kerman";
   document.querySelectorAll("[data-fa][data-en]").forEach((element) => {
     element.textContent = element.dataset[language];
   });
@@ -455,7 +455,7 @@ async function loadDashboard() {
     if (!sessionResponse.ok) throw new Error(session.error || text("loadFailed"));
     if (!session.athlete) {
       localStorage.removeItem("ring.profile");
-      document.getElementById("athlete-name").textContent = language === "fa" ? "ورزشکار باشگاه بوکس علی" : "Ali Boxing Club athlete";
+      document.getElementById("athlete-name").textContent = language === "fa" ? "ورزشکار باشگاه بوکس علی" : "Boxing academy athlete";
       notice.innerHTML = `${escapeHTML(text("noProfile"))} <a href="/">${escapeHTML(text("profileLink"))}</a>`;
       notice.classList.remove("hidden");
       return;
